@@ -9,6 +9,15 @@ wheels/
 # Virtual environments
 .venv
 
-
+#data CSV
+data/
 raw_data/
+
+#models
+models/
+
+#notebook
 notebooks/
+
+#streamlit
+.streamlit/secrets.toml

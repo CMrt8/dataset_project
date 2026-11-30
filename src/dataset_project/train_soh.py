@@ -5,8 +5,8 @@ reconstitution des colonnes constantes par batterie, exclusion des fuites,
 imputation, encodage one-hot, HistGradientBoosting sans internal_resistance_mohm.
 
 Usage (sans toucher à pyproject.toml) :
-    uv run --with pandas --with scikit-learn python -m dataset_project.train
-    uv run --with pandas --with scikit-learn python -m dataset_project.train --out models/soh_hgb.joblib
+    uv run --with pandas --with scikit-learn python -m dataset_project.train_soh
+    uv run --with pandas --with scikit-learn python -m dataset_project.train_soh --out models/soh_hgb.joblib
 
 Le script évalue d'abord sur un jeu de test 80/20 séparé par battery_id
 (aucune batterie commune), puis réentraîne sur toutes les lignes avant

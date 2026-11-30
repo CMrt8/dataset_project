@@ -48,10 +48,10 @@ if st.button(
     "Predict RUL"
 ):
 
-    url = "http://127.0.0.1:8000/predict"
+    API_URL = st.secrets["API_URL"]
 
     response = requests.get(
-        url,
+        f"{API_URL}/predict",
         params={
             "battery_age_days": battery_age_days,
             "cycle_count": cycle_count,

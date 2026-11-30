@@ -8,3 +8,7 @@ wheels/
 
 # Virtual environments
 .venv
+
+
+raw_data/
+notebooks/

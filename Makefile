@@ -4,7 +4,7 @@ export
 
 MODELS ?= soh_hgb.joblib soh_hgb.json rul_baseline.joblib
 
-.PHONY: train_soh train_rul run_api bucket upload list_models service_account docker_build docker_run artifact_repo docker_push cloud_run cloud_build deploy api_url
+.PHONY: train_soh train_rul run_api bucket upload list_models service_account docker_build docker_run artifact_repo docker_push cloud_run cloud_build deploy api_url front_service_account front_build front_run deploy_front front_url
 
 # --- Entraînement (en local, données dans raw_data/) ---
 train_soh:
@@ -79,3 +79,26 @@ deploy: cloud_build cloud_run
 
 api_url:
 	@gcloud run services describe $(SERVICE) --region=$(GCP_REGION) --project=$(GCP_PROJECT) --billing-project=$(GCP_PROJECT) --format="value(status.url)"
+
+# --- Front Streamlit sur Cloud Run (étape 5) ---
+FRONT_SERVICE ?= datasett-front
+FRONT_IMAGE_URI = $(GCP_REGION)-docker.pkg.dev/$(GCP_PROJECT)/$(ARTIFACT_REPO)/$(FRONT_SERVICE)
+FRONT_SERVICE_ACCOUNT ?= datasett-front@$(GCP_PROJECT).iam.gserviceaccount.com
+API_URL ?= $(shell gcloud run services describe $(SERVICE) --region=$(GCP_REGION) --project=$(GCP_PROJECT) --billing-project=$(GCP_PROJECT) --format="value(status.url)")
+
+# À faire une seule fois : compte de service du front, sans aucun droit sur le projet
+front_service_account:
+	gcloud iam service-accounts create datasett-front --project=$(GCP_PROJECT) --display-name="Front Streamlit DATASETT (Cloud Run)"
+
+front_build:
+	gcloud builds submit streamlit_app --tag=$(FRONT_IMAGE_URI) --project=$(GCP_PROJECT) --billing-project=$(GCP_PROJECT) --region=$(GCP_REGION)
+
+front_run:
+	gcloud run deploy $(FRONT_SERVICE) --image=$(FRONT_IMAGE_URI) --region=$(GCP_REGION) --project=$(GCP_PROJECT) --billing-project=$(GCP_PROJECT) \
+		--service-account=$(FRONT_SERVICE_ACCOUNT) --set-env-vars=API_URL=$(API_URL) \
+		--allow-unauthenticated
+
+deploy_front: front_build front_run
+
+front_url:
+	@gcloud run services describe $(FRONT_SERVICE) --region=$(GCP_REGION) --project=$(GCP_PROJECT) --billing-project=$(GCP_PROJECT) --format="value(status.url)"

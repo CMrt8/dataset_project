@@ -4,9 +4,9 @@ Reproduit le prétraitement du notebook `notebooks/thomas_soh_model.ipynb` :
 reconstitution des colonnes constantes par batterie, exclusion des fuites,
 imputation, encodage one-hot, HistGradientBoosting sans internal_resistance_mohm.
 
-Usage (sans toucher à pyproject.toml) :
-    uv run --with pandas --with scikit-learn python -m dataset_project.train_soh
-    uv run --with pandas --with scikit-learn python -m dataset_project.train_soh --out models/soh_hgb.joblib
+Usage :
+    uv run python -m dataset_project.train_soh
+    MODEL_TARGET=gcs BUCKET_NAME=<bucket> uv run python -m dataset_project.train_soh   # + envoi au bucket
 
 Le script évalue d'abord sur un jeu de test 80/20 séparé par battery_id
 (aucune batterie commune), puis réentraîne sur toutes les lignes avant
@@ -34,6 +34,7 @@ from dataset_project.features import (
     CAT_FEATURES, FEATURES, NUM_FEATURES, TARGET,
     add_derived_features, fill_constant_by_battery, load_raw,
 )
+from dataset_project.registry import model_target, upload_file
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DATA = ROOT / "raw_data" / "ev_battery_health.csv"
@@ -125,6 +126,9 @@ def main() -> None:
     meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
     print(f"Modèle écrit : {args.out} ({args.out.stat().st_size / 1e6:.1f} Mo)")
     print(f"Métadonnées  : {meta_path}")
+    if model_target() == "gcs":
+        for path in (args.out, meta_path):
+            print(f"Envoyé       : {upload_file(path)}")
 
 
 if __name__ == "__main__":

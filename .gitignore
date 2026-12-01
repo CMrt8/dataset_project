@@ -21,3 +21,6 @@ notebooks/
 
 #streamlit
 .streamlit/secrets.toml
+
+# configuration locale (bucket, projet GCP)
+.env

@@ -1,0 +1,10 @@
+# Fichiers exclus de l'envoi à Cloud Build (make cloud_build).
+# Reprend le .gitignore (données, modèles, notebooks, .env...) puis ajoute le reste.
+#!include:.gitignore
+.git
+.gitignore
+.gcloudignore
+.claude/
+.DS_Store
+frontend/
+streamlit_app/

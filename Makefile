@@ -4,7 +4,7 @@ export
 
 MODELS ?= soh_hgb.joblib soh_hgb.json rul_baseline.joblib
 
-.PHONY: train_soh train_rul run_api bucket upload list_models service_account docker_build docker_run
+.PHONY: train_soh train_rul run_api bucket upload list_models service_account docker_build docker_run artifact_repo docker_push cloud_run cloud_build deploy api_url
 
 # --- Entraînement (en local, données dans raw_data/) ---
 train_soh:
@@ -48,3 +48,34 @@ docker_run:
 		-e GOOGLE_APPLICATION_CREDENTIALS=/gcp/adc.json \
 		-v $(HOME)/.config/gcloud/application_default_credentials.json:/gcp/adc.json:ro \
 		$(IMAGE)
+
+# --- Cloud Run (étape 4) ---
+ARTIFACT_REPO ?= datasett
+SERVICE ?= datasett-api
+IMAGE_URI = $(GCP_REGION)-docker.pkg.dev/$(GCP_PROJECT)/$(ARTIFACT_REPO)/$(IMAGE)
+
+# À faire une seule fois : dépôt d'images + authentification de Docker
+artifact_repo:
+	gcloud artifacts repositories create $(ARTIFACT_REPO) --repository-format=docker --location=$(GCP_REGION) --project=$(GCP_PROJECT)
+	gcloud auth configure-docker $(GCP_REGION)-docker.pkg.dev --quiet
+
+docker_push:
+	docker tag $(IMAGE) $(IMAGE_URI)
+	docker push $(IMAGE_URI)
+
+cloud_run:
+	gcloud run deploy $(SERVICE) --image=$(IMAGE_URI) --region=$(GCP_REGION) --project=$(GCP_PROJECT) --billing-project=$(GCP_PROJECT) \
+		--service-account=$(SERVICE_ACCOUNT) --memory=2Gi \
+		--set-env-vars=MODEL_TARGET=gcs,BUCKET_NAME=$(BUCKET_NAME) \
+		--allow-unauthenticated
+
+# Construction chez Google (Cloud Build) : n'envoie que le code, quelques Mo.
+# Plus rapide que docker_build + docker_push quand la connexion montante est lente.
+cloud_build:
+	gcloud builds submit --tag=$(IMAGE_URI) --project=$(GCP_PROJECT) --billing-project=$(GCP_PROJECT) --region=$(GCP_REGION)
+
+# Construire, pousser et déployer en une commande
+deploy: cloud_build cloud_run
+
+api_url:
+	@gcloud run services describe $(SERVICE) --region=$(GCP_REGION) --project=$(GCP_PROJECT) --billing-project=$(GCP_PROJECT) --format="value(status.url)"

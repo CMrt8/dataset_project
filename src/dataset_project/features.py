@@ -1,6 +1,6 @@
 """Préparation des features pour le modèle SOH (state_of_health_pct).
 
-Ce module est partagé entre l'entraînement (train.py) et l'API : la même
+Ce module est partagé entre l'entraînement (train_soh.py) et l'API : la même
 fonction `add_derived_features` doit être appliquée aux lignes envoyées
 au modèle, sinon les colonnes dérivées des dates manqueront.
 """

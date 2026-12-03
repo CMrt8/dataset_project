@@ -119,8 +119,8 @@ export function CockpitView() {
                 <a href="#voitures" className="rounded-full border border-ink-600/70 px-5 py-3 text-sm text-ink-200 transition hover:border-ink-400">
                   Choisir une voiture
                 </a>
-                <a href="#apropos" className="rounded-full px-4 py-3 text-sm text-ink-300 underline-offset-4 transition hover:text-ink-100 hover:underline">
-                  Comment ça marche
+                <a href="#projet" className="rounded-full px-4 py-3 text-sm text-ink-300 underline-offset-4 transition hover:text-ink-100 hover:underline">
+                  Découvrir le projet
                 </a>
               </div>
             </div>

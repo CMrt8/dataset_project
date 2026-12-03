@@ -13,9 +13,12 @@ postprocessing (3D, bloom), framer-motion (animations UI), Tailwind 4, recharts.
 | Ancre | Page |
 |---|---|
 | `#cockpit` (accueil) | cockpit 3D, décrit ci-dessous |
-| `#voitures` | vue voiture : parking de 6 voitures de démonstration (`src/garage/fleet.ts`), clic sur une voiture → risque, RUL, SOH, courbe et profil envoyé au modèle. Prédictions de la flotte en un seul `POST /predict/batch`, base d'une future vue « parc automobile » |
+| `#voitures` | vue voiture : parking de 6 voitures de démonstration (`src/garage/fleet.ts`, modèle 3D réaliste `src/garage/CarModel.tsx`), clic sur une voiture → risque, RUL, SOH, courbe et profil envoyé au modèle. Prédictions de la flotte en un seul `POST /predict/batch`, base d'une future vue « parc automobile » |
 | `#pack` | dashboard du pack 3D |
-| `#apropos` | page explicative : architecture, modèles et pourquoi, les 8 features, limites (chiffres de `reports/dataset_report.md`). Le statut de chaque modèle est lu en direct sur `GET /health` |
+| `#projet` | « Découvrir le projet » : dataset, architecture, les 8 informations et leur origine, les 4 modèles (score réel et raison du choix), limites. Le statut de chaque modèle est lu en direct sur `GET /health`. L'ancienne ancre `#apropos` y redirige |
+
+Dans la navigation, Cockpit, Vue voiture et Pack 3D sont regroupés sous « Mise en situation » (bleu) ;
+« Découvrir le projet » a sa propre couleur (ambre).
 
 Chaque page est chargée à la demande (`React.lazy`) : la page explicative n'embarque pas three.js.
 
@@ -26,24 +29,66 @@ LFP 55–82 kWh, NMC 60–100, NCA 65–100, LMO 40–60 (`CAPACITY_BY_CHEMISTRY
 ## Deux expériences 3D
 
 - **Cockpit** (page d'accueil, `/`) : landing page dans l'habitacle éteint, bouton
-  « Démarrer » qui allume les systèmes, puis conduite de nuit en vue conducteur.
+  « Démarrer » qui allume les systèmes, puis conduite en vue conducteur.
   Le SOH, le RUL et le risque s'affichent sur le combiné d'instruments derrière
   le volant et en HUD sur le pare-brise ; le bandeau LED d'ambiance prend la
   couleur de la santé prédite. Les capteurs se règlent sur le grand écran
   central façon Tesla (format 4:3, du volant au côté passager : chimie et
   scénarios, capteurs, prédiction avec mini-courbe), directement dans la 3D.
-  Le regard suit la souris, sauf quand elle survole l'écran. Sur mobile,
+  Le regard suit la souris, sauf quand elle survole l'écran ; souris en bas, on baisse
+  les yeux sur la console (levier de vitesses manuel, placage noyer). Sur mobile,
   un tiroir « Capteurs » reprend les mêmes réglages.
   Le paysage suit la santé prédite, en continu : vallée verte au soleil
   (SOH ≥ 92 %), crépuscule orangé (≈ 84 %, risque modéré), enfer volcanique
   (≤ 77 %) avec sol de lave, braises et halo rouge. Un seul paramètre lissé
   (`src/cockpit/world.ts`) pilote ciel, soleil, brouillard, lumières, sol,
   arbres, nuages, montagne-volcan et particules : aucune coupure entre décors.
+  Ciel : deux panoramas photo (jour, soir) fondus selon la santé, virés au rouge en enfer ;
+  le même ciel sert d'environnement pour les reflets. Sol, chaussée et habitacle
+  utilisent des textures photo (voir « Décors 3D : sources et licences »).
 - **Pack 3D** (`/#pack`, bouton « Voir le pack 3D ») : le dashboard avec le pack
   de cellules, la jauge, le compteur RUL, le badge et la courbe.
 
 Astuce de mise au point : `/?debugcam=x,y,z,lx,ly,lz` place la caméra du cockpit
 librement (position puis point visé, en mètres).
+
+**Performance** (cible : une trentaine de visiteurs, surtout sur téléphone). Chaque scène 3D
+démarre à la densité de l'écran plafonnée à 1,5, descend à 1 si les images ralentissent, puis
+coupe bloom et anticrénelage si le débit reste mauvais (`src/lib/adaptiveQuality.ts`, drei
+`PerformanceMonitor`). Autres réglages : shaders compilés pendant le chargement (`Preload`),
+ombre du soleil limitée à la cabine et redessinée seulement quand le soleil bouge, vitres en une
+passe, matrices figées pour les pièces fixes de l'habitacle, boîtes de clic invisibles sur les
+voitures (le pointeur ne teste plus les 25 000 triangles de chaque modèle), ciel en 2048 px sur
+petit écran (≈ 12 Mo de mémoire graphique au lieu de ≈ 46 Mo).
+
+Mesure du 3/12/2026, même sonde WebGL dans les deux cas (draw calls et triangles par image) :
+
+| | Avant (prod) | Après (local) |
+|---|---|---|
+| Cockpit : draw calls / triangles | 229 / 66 k | 105 / 82 k |
+| Parking : draw calls / triangles | 263 / 58 k | 170 / 147 k |
+| Décors téléchargés | 0 | 1,6 Mo, cache d'un jour (nginx) |
+
+Les animations d'interface respectent `prefers-reduced-motion`.
+
+## Décors 3D : sources et licences
+
+Tous les fichiers sont dans `public/` et ont été retravaillés (recadrage, 512 px, compression).
+
+| Fichier | Source | Auteur | Licence |
+|---|---|---|---|
+| `cockpit/sky/flower_road.jpg`, `_2k.jpg` (ciel de jour, moitié haute du panorama) | [Poly Haven](https://polyhaven.com/a/flower_road) | Greg Zaal | CC0 |
+| `cockpit/sky/evening_field.jpg`, `_2k.jpg` (ciel du soir) | [Poly Haven](https://polyhaven.com/a/evening_field) | Sergej Majboroda | CC0 |
+| `cockpit/textures/aerial_grass_rock_*` (sol) | [Poly Haven](https://polyhaven.com/a/aerial_grass_rock) | Rob Tuytel | CC0 |
+| `cockpit/textures/asphalt_02_*` (chaussée) | [Poly Haven](https://polyhaven.com/a/asphalt_02) | Rob Tuytel | CC0 |
+| `cockpit/textures/fabric_leather_02_*` (cuir) | [Poly Haven](https://polyhaven.com/a/fabric_leather_02) | Rob Tuytel | CC0 |
+| `cockpit/textures/black_walnut_veneer_01_*` (noyer) | [Poly Haven](https://polyhaven.com/a/black_walnut_veneer_01) | Jenelle van Heerden | CC0 |
+| `garage/car-concept.glb` (voiture) | [Khronos glTF Sample Assets, CarConcept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) | © 2024 Darmstadt Graphics Group GmbH ; modèle et textures Eric Chadwick, d'après un modèle CC0 de « Unity Fan » | CC BY 4.0 (attribution obligatoire) |
+
+Marques et logos : la voiture est un concept sans marque de constructeur. Le fichier d'origine
+portait le logo Khronos (marque déposée, hors licence CC BY) sur la plaque, les flancs des pneus
+et l'emblème du volant : ces trois logos ont été retirés. La plaque affiche l'identifiant de la
+voiture de démonstration (VE-01…).
 
 ## Lancer en local
 
@@ -140,28 +185,32 @@ constant ; le risque est dérivé du SOH et du RUL (règles V1).
 src/
   api/        types.ts (contrat), client.ts (mock + HTTP), simulation.ts
   hooks/      usePrediction.ts (prédiction + courbe), useAnimatedNumber.ts
-  lib/        health.ts (couleurs SOH), trajectory.ts (projection d'usage)
+  lib/        health.ts (couleurs SOH), trajectory.ts (projection d'usage), adaptiveQuality.ts (qualité 3D adaptative)
   cockpit/
     CockpitView.tsx      landing + overlay + tiroir mobile
     runtime.ts           état mutable partagé par la scène (allumage, vitesse, LED)
     world.ts             palette des 3 paysages + SOH -> paramètre de paysage
     scene/               CockpitScene (Canvas, post-traitement),
                          World (ciel, lumières, sol, arbres, nuages, volcan, particules),
-                         Interior (planche, volant, montants, capot, LED),
+                         Interior (planche, volant, levier de vitesses, montants, capot, LED),
+                         materials (cuir, noyer, alu brossé : textures photo partagées),
                          Road (chaussée, lampadaires, phares),
                          Screens (combiné, HUD, grand écran), Driver (caméra, lissage)
-    textures/            painters.ts (combiné, HUD, asphalte, cuir),
+    textures/            painters.ts (combiné, HUD, marquage au sol, alu brossé, grille de vitesses),
                          centerScreen.ts (grand écran : dessin + zones tactiles)
   components/
     scene/    BatteryScene.tsx, BatteryPack.tsx, CameraRig.tsx
     panel/    ControlPanel.tsx, Slider.tsx
     results/  SohGauge.tsx, RulCounter.tsx, RiskBadge.tsx (gère failure_risk: null)
     chart/    DegradationChart.tsx
-  garage/     GarageView.tsx (vue voiture), GarageScene.tsx (parking 3D), fleet.ts (voitures)
-  about/      AboutPage.tsx (page explicative)
+  garage/     GarageView.tsx (vue voiture), GarageScene.tsx (parking 3D), CarModel.tsx (voiture glTF), fleet.ts (voitures)
+  about/      AboutPage.tsx (« Découvrir le projet »)
   components/nav/  SiteNav.tsx (navigation, pastille d'état de l'API)
   App.tsx     dashboard du pack ; Root.tsx aiguille les pages selon l'ancre
-design/mockups/  maquettes HTML des 4 directions explorées (A retenue)
+design/mockups/  maquettes HTML des directions explorées (h-refonte-propositions.html : refonte de décembre)
+public/
+  cockpit/    ciel (sky/) et textures photo (textures/) du cockpit
+  garage/     car-concept.glb
 ```
 
 ## Déploiement (Cloud Run)
@@ -174,7 +223,7 @@ make web_url      # URL publique du site
 ```
 
 - `Dockerfile` : étape Node 22 (`npm ci`, `npm run build`), puis `nginx:alpine` sur le port 8080.
-- `nginx.conf` : cache long sur `/assets/` (noms avec empreinte), `index.html` toujours revalidé.
+- `nginx.conf` : cache long sur `/assets/` (noms avec empreinte), un jour sur `/cockpit/` et `/garage/` (décors 3D), `index.html` toujours revalidé.
 - `cloudbuild.yaml` : build avec `--build-arg VITE_API_URL`, image poussée dans Artifact Registry (dépôt `datasett`).
 - `.gcloudignore` : `node_modules/`, `dist/` et `.env.local` ne partent pas à Cloud Build.
 - Le service `datasett-web` utilise le compte de service sans droits du Streamlit (`datasett-front`).

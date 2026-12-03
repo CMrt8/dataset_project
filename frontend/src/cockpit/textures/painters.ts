@@ -261,25 +261,30 @@ export function paintHud(ctx: CanvasRenderingContext2D, s: ScreenState) {
 }
 
 /** Asphalte avec marquages, texture répétée le long de la route (1 tuile = 8 m × 8 m). */
-export function makeRoadTexture(): THREE.CanvasTexture {
+export function makeRoadTexture(asphalt?: CanvasImageSource): THREE.CanvasTexture {
   const { canvas, ctx, texture } = makeCanvasTexture(512, 512)
-  ctx.fillStyle = '#1b1c1f'
-  ctx.fillRect(0, 0, 512, 512)
-  // Grain.
-  const img = ctx.getImageData(0, 0, 512, 512)
-  const d = img.data
-  let seed = 7
-  const rnd = () => {
-    seed = (seed * 16807) % 2147483647
-    return seed / 2147483647
+  if (asphalt) {
+    // Photo d'asphalte (4 m) répétée 2 × 2 dans la tuile de 8 m.
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) ctx.drawImage(asphalt, i * 256, j * 256, 256, 256)
+  } else {
+    ctx.fillStyle = '#1b1c1f'
+    ctx.fillRect(0, 0, 512, 512)
+    // Grain.
+    const img = ctx.getImageData(0, 0, 512, 512)
+    const d = img.data
+    let seed = 7
+    const rnd = () => {
+      seed = (seed * 16807) % 2147483647
+      return seed / 2147483647
+    }
+    for (let i = 0; i < d.length; i += 4) {
+      const n = (rnd() - 0.5) * 26
+      d[i] += n
+      d[i + 1] += n
+      d[i + 2] += n + 2
+    }
+    ctx.putImageData(img, 0, 0)
   }
-  for (let i = 0; i < d.length; i += 4) {
-    const n = (rnd() - 0.5) * 26
-    d[i] += n
-    d[i + 1] += n
-    d[i + 2] += n + 2
-  }
-  ctx.putImageData(img, 0, 0)
   // Lignes de bord (continues) et centrale (discontinue) : la tuile couvre 8 m de large.
   ctx.fillStyle = '#e6dfc4'
   ctx.fillRect(26, 0, 14, 512)
@@ -294,25 +299,54 @@ export function makeRoadTexture(): THREE.CanvasTexture {
   return texture
 }
 
-/** Texture de rugosité "cuir" légère pour le tableau de bord. */
-export function makeLeatherBump(): THREE.CanvasTexture {
+/** Rugosité d'aluminium brossé : fines stries horizontales (le sens du brossage suit u). */
+export function makeBrushedMetal(): THREE.CanvasTexture {
   const { ctx, texture } = makeCanvasTexture(256, 256)
-  ctx.fillStyle = '#808080'
-  ctx.fillRect(0, 0, 256, 256)
-  const img = ctx.getImageData(0, 0, 256, 256)
-  const d = img.data
-  let seed = 3
+  let seed = 11
   const rnd = () => {
     seed = (seed * 48271) % 2147483647
     return seed / 2147483647
   }
-  for (let i = 0; i < d.length; i += 4) {
-    const n = (rnd() - 0.5) * 60
-    d[i] = d[i + 1] = d[i + 2] = 128 + n
+  for (let y = 0; y < 256; y++) {
+    const g = 120 + Math.floor(rnd() * 70)
+    ctx.fillStyle = `rgb(${g},${g},${g})`
+    ctx.fillRect(0, y, 256, 1)
   }
-  ctx.putImageData(img, 0, 0)
+  for (let k = 0; k < 500; k++) {
+    const g = 90 + Math.floor(rnd() * 120)
+    ctx.fillStyle = `rgba(${g},${g},${g},0.5)`
+    ctx.fillRect(rnd() * 256, rnd() * 256, 20 + rnd() * 90, 1)
+  }
   texture.colorSpace = THREE.NoColorSpace
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping
-  texture.repeat.set(6, 6)
+  return texture
+}
+
+/** Grille de vitesses gravée sur le dessus du pommeau (boîte manuelle à 6 rapports + marche arrière). */
+export function makeShiftPattern(): THREE.CanvasTexture {
+  const { ctx, texture } = makeCanvasTexture(256, 256)
+  ctx.fillStyle = '#16171a'
+  ctx.fillRect(0, 0, 256, 256)
+  ctx.strokeStyle = '#d9dde3'
+  ctx.lineWidth = 7
+  ctx.lineCap = 'round'
+  const xs = [64, 112, 160, 208]
+  ctx.beginPath()
+  ctx.moveTo(xs[0], 128)
+  ctx.lineTo(xs[3], 128)
+  for (const x of xs) {
+    ctx.moveTo(x, 84)
+    ctx.lineTo(x, 172)
+  }
+  ctx.stroke()
+  ctx.fillStyle = '#d9dde3'
+  ctx.font = '700 34px "Space Grotesk", system-ui, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  const labels: [string, number, number][] = [
+    ['1', xs[0], 60], ['2', xs[0], 196], ['3', xs[1], 60], ['4', xs[1], 196],
+    ['5', xs[2], 60], ['6', xs[2], 196], ['R', xs[3], 60],
+  ]
+  for (const [t, x, y] of labels) ctx.fillText(t, x, y)
   return texture
 }

@@ -91,7 +91,9 @@ export function Driver() {
       pointer.current.x = state.pointer.x
       pointer.current.y = state.pointer.y
     }
-    tmp.current.copy(targetLook).add(new THREE.Vector3(pointer.current.x * 0.8, pointer.current.y * 0.35, 0))
+    // Vers le bas, le débattement est plus grand : on peut baisser les yeux sur la console et le levier.
+    const lookY = pointer.current.y >= 0 ? pointer.current.y * 0.35 : pointer.current.y * 2.4
+    tmp.current.copy(targetLook).add(new THREE.Vector3(pointer.current.x * 0.8, lookY, 0))
     look.current.lerp(tmp.current, 1 - Math.exp(-3 * d))
 
     camera.position.copy(pos.current)

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { MeshReflectorMaterial } from '@react-three/drei'
+import { MeshReflectorMaterial, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import { makeRoadTexture } from '../textures/painters'
 import { useRuntime } from '../runtime'
@@ -17,13 +17,32 @@ const ms = (kmh: number) => kmh / 3.6
 
 type ReflectorMat = THREE.MeshStandardMaterial & { mirror: number }
 
+/** Asphalte « asphalt_02 » (Rob Tuytel, Poly Haven, CC0) : relief et rugosité, 4 m par tuile ; le marquage reste peint. */
+const ASPHALT_TILE = 4
+
 export function Road() {
   const rt = useRuntime()
-  const roadTex = useMemo(() => makeRoadTexture(), [])
+  const asphalt = useTexture({
+    diff: '/cockpit/textures/asphalt_02_diff.jpg',
+    normalMap: '/cockpit/textures/asphalt_02_nor.jpg',
+    roughnessMap: '/cockpit/textures/asphalt_02_rough.jpg',
+  })
+  const roadTex = useMemo(() => makeRoadTexture(asphalt.diff.image as CanvasImageSource), [asphalt.diff])
+  const relief = useMemo(() => {
+    const ts = [asphalt.normalMap, asphalt.roughnessMap]
+    for (const t of ts) {
+      t.wrapS = t.wrapT = THREE.RepeatWrapping
+      t.repeat.set(8 / ASPHALT_TILE, 480 / ASPHALT_TILE)
+      t.anisotropy = 8
+    }
+    return ts
+  }, [asphalt])
   const mat = useRef<ReflectorMat>(null)
 
   useFrame((_, delta) => {
-    roadTex.offset.y += (ms(rt.current.speed) * delta) / 8
+    const dz = ms(rt.current.speed) * delta
+    roadTex.offset.y += dz / 8
+    for (const t of relief) t.offset.y += dz / ASPHALT_TILE
     const m = mat.current
     if (m) {
       const w = rt.current.world
@@ -39,8 +58,11 @@ export function Road() {
         <MeshReflectorMaterial
           ref={mat as never}
           map={roadTex}
+          normalMap={asphalt.normalMap}
+          normalScale={[0.6, 0.6] as never}
+          roughnessMap={asphalt.roughnessMap}
           color="#6c727c"
-          roughness={0.7}
+          roughness={1}
           metalness={0.05}
           mirror={0.05}
           blur={[400, 120]}

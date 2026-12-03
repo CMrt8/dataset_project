@@ -134,6 +134,22 @@ function FleetList({ predictions, loading, onSelect }: { predictions: Record<str
       <p className="mt-6 rounded-xl border border-dashed border-ink-600/70 px-3 py-2.5 text-xs text-ink-400">
         Prochaine étape : une vue « parc automobile » qui charge une flotte entière et la trie par risque et durée de vie restante.
       </p>
+      <p className="mt-4 text-[11px] leading-relaxed text-ink-400">
+        Modèle 3D : «{' '}CarConcept{' '}» © 2024 Darmstadt Graphics Group GmbH, Eric Chadwick (
+        <a
+          href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept"
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-2 hover:text-ink-200"
+        >
+          source
+        </a>
+        ), sous licence{' '}
+        <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink-200">
+          CC BY 4.0
+        </a>
+        , simplifié et sans logos.
+      </p>
     </div>
   )
 }

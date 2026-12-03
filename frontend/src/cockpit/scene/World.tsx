@@ -1,6 +1,8 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
+import { useTexture } from '@react-three/drei'
 import * as THREE from 'three'
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { useRuntime } from '../runtime'
 import { PALETTE as P, darkness, hellness, smooth, triColor, triNum } from '../world'
 import { makeCanvasTexture } from '../textures/painters'
@@ -70,9 +72,36 @@ export function World() {
 
 /* ---------------------------------------------------------------- */
 
+/**
+ * Ciel photographique (Poly Haven, CC0) : deux panoramas recadrés sur leur moitié haute.
+ *   flower_road.jpg   — Greg Zaal, https://polyhaven.com/a/flower_road   (plein jour)
+ *   evening_field.jpg — Sergej Majboroda, https://polyhaven.com/a/evening_field (crépuscule)
+ * Le panorama équirectangulaire 4096 × 2048 est coupé à la ligne 1064 (horizon à 1024, donc 2° sous l'horizon) :
+ * 4096 × 1064 en JPEG, 119 ko et 144 ko ; variante 2048 × 532 (61 et 65 ko) pour les petits écrans.
+ * En enfer, la photo du soir est virée au rouge sous un soleil procédural.
+ * Le même ciel sert d'environnement (reflets, lumière ambiante), recalculé quand w change.
+ */
+const SKY_ROWS = 2048 / 1064
+/** Décalage horizontal de chaque photo, pour aligner son soleil sur la lumière directionnelle (voir sunX, sunY). */
+const YAW_DAY = 0.31
+const YAW_DUSK = 0.3
+/**
+ * Mémoire graphique : 4096 × 1064 avec mipmaps ≈ 23 Mo par photo. Sous 1200 pixels physiques de large
+ * (téléphones), la version 2048 suffit et divise ce coût par 4.
+ */
+const SKY_SUFFIX = typeof window !== 'undefined' && window.innerWidth * Math.min(window.devicePixelRatio || 1, 1.5) < 1200 ? '_2k' : ''
+
 function Sky() {
   const rt = useRuntime()
+  const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
+  const [dayMap, duskMap] = useTexture([`/cockpit/sky/flower_road${SKY_SUFFIX}.jpg`, `/cockpit/sky/evening_field${SKY_SUFFIX}.jpg`], (ts) => {
+    for (const t of ts as THREE.Texture[]) {
+      t.colorSpace = THREE.SRGBColorSpace
+      t.wrapS = THREE.RepeatWrapping
+      t.anisotropy = 4
+    }
+  })
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -80,6 +109,11 @@ function Sky() {
         depthWrite: false,
         fog: false,
         uniforms: {
+          dayMap: { value: dayMap },
+          duskMap: { value: duskMap },
+          dusk: { value: 0 },
+          hell: { value: 0 },
+          gain: { value: 1 },
           top: { value: new THREE.Color() },
           horizon: { value: new THREE.Color() },
           sunColor: { value: new THREE.Color() },
@@ -94,27 +128,63 @@ function Sky() {
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
           }`,
         fragmentShader: /* glsl */ `
+          uniform sampler2D dayMap; uniform sampler2D duskMap;
+          uniform float dusk; uniform float hell; uniform float gain;
           uniform vec3 top; uniform vec3 horizon; uniform vec3 sunColor; uniform vec3 sunDir;
           uniform float sunSize; uniform float sunGlow;
           varying vec3 vDir;
           void main() {
             vec3 d = normalize(vDir);
             float h = d.y;
-            vec3 c = h > 0.0 ? mix(horizon, top, pow(smoothstep(0.0, 0.32, h), 0.7)) : horizon;
+            // Convention équirectangulaire de three.js ; v recadré sur la moitié haute de la photo.
+            // Deux paramétrages de u, coupés à des endroits opposés : on garde celui dont la dérivée est
+            // continue, sinon les mipmaps dessinent une ligne à la couture u = 0 | 1 (méthode de Tarini).
+            float u1 = atan(d.z, d.x) * 0.15915494 + 0.5;
+            float u2 = fract(u1 + 0.5) - 0.5;
+            float u = fwidth(u1) <= fwidth(u2) + 1e-5 ? u1 : u2;
+            float fromTop = 0.5 - asin(clamp(h, -1.0, 1.0)) * 0.31830989;
+            float v = clamp(1.0 - fromTop * ${SKY_ROWS.toFixed(6)}, 0.001, 0.999);
+            vec3 day = texture2D(dayMap, vec2(u + ${YAW_DAY.toFixed(3)}, v)).rgb;
+            vec3 eve = texture2D(duskMap, vec2(u + ${YAW_DUSK.toFixed(3)}, v)).rgb;
+            vec3 photo = mix(day, eve, dusk) * gain;
+
+            // Enfer : photo du soir virée au rouge + dégradé et soleil procéduraux.
+            float lum = dot(eve, vec3(0.3, 0.59, 0.11));
+            vec3 proc = h > 0.0 ? mix(horizon, top, pow(smoothstep(0.0, 0.32, h), 0.7)) : horizon;
             float s = max(dot(d, normalize(sunDir)), 0.0);
-            c += sunColor * (smoothstep(1.0 - sunSize, 1.0 - sunSize * 0.5, s) * 3.0
+            proc += sunColor * (smoothstep(1.0 - sunSize, 1.0 - sunSize * 0.5, s) * 3.0
                  + pow(s, 90.0) * sunGlow * 0.7 + pow(s, 7.0) * sunGlow * 0.18);
-            gl_FragColor = vec4(c, 1.0);
+            vec3 inferno = proc * (0.55 + 0.9 * lum) + vec3(lum * 0.5, lum * 0.08, 0.0);
+
+            gl_FragColor = vec4(mix(photo, inferno, hell), 1.0);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
           }`,
       }),
-    [],
+    [dayMap, duskMap],
   )
 
-  useFrame(() => {
+  // Environnement (reflets et lumière ambiante) tiré du ciel lui-même, recalculé quand w bouge.
+  const env = useMemo(() => {
+    const envScene = new THREE.Scene()
+    envScene.add(new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), material))
+    return { envScene, pmrem: new THREE.PMREMGenerator(gl), target: null as THREE.WebGLRenderTarget | null, w: -1, at: 0 }
+  }, [gl, material])
+  useEffect(
+    () => () => {
+      env.target?.dispose()
+      env.pmrem.dispose()
+      if (scene.environment === env.target?.texture) scene.environment = null
+    },
+    [env, scene],
+  )
+
+  useFrame((state) => {
     const w = rt.current.world
     const u = material.uniforms
+    u.dusk.value = smooth(0.18, 0.5, w)
+    u.hell.value = smooth(0.55, 0.9, w)
+    u.gain.value = 1.25
     triColor(u.top.value, P.skyTop, w)
     triColor(u.horizon.value, P.skyHorizon, w)
     triColor(u.sunColor.value, P.sunColor, w)
@@ -129,6 +199,17 @@ function Sky() {
     }
     if (scene.background instanceof THREE.Color) triColor(scene.background, P.fog, w)
     scene.environmentIntensity = triNum(P.envIntensity, w)
+
+    // Au plus 4 fois par seconde, et seulement si w a changé de façon visible.
+    const t = state.clock.elapsedTime
+    if (Math.abs(w - env.w) > 0.03 && t - env.at > 0.25) {
+      const next = env.pmrem.fromScene(env.envScene, 0, 1, 1000)
+      env.target?.dispose()
+      env.target = next
+      env.w = w
+      env.at = t
+      scene.environment = next.texture
+    }
   })
 
   return (
@@ -149,6 +230,15 @@ function Lights() {
     t.position.set(0, 0.9, 0)
     return t
   }, [])
+  // Le soleil vise l'habitacle : son ombre (toit, montants, volant) ne couvre que la cabine, 4,4 m de côté.
+  const cabin = useMemo(() => {
+    const t = new THREE.Object3D()
+    t.position.set(0, 1, -0.6)
+    return t
+  }, [])
+  const sunDir = useMemo(() => new THREE.Vector3(), [])
+  // L'habitacle est immobile par rapport au soleil : la carte d'ombre n'est redessinée que si le soleil bouge.
+  const shadowW = useRef(-1)
 
   useFrame(() => {
     const w = rt.current.world
@@ -156,7 +246,13 @@ function Lights() {
     if (sun.current) {
       triColor(sun.current.color, P.sunLight, w)
       sun.current.intensity = triNum(P.sunIntensity, w)
-      sun.current.position.set(triNum(P.sunX, w) * 60, Math.max(4, triNum(P.sunY, w) * 60 + 10), -60)
+      sunDir.set(triNum(P.sunX, w) * 60, Math.max(4, triNum(P.sunY, w) * 60 + 10), -60).normalize()
+      sun.current.position.copy(cabin.position).addScaledVector(sunDir, 30)
+      sun.current.shadow.autoUpdate = false
+      if (Math.abs(w - shadowW.current) > 0.004) {
+        sun.current.shadow.needsUpdate = true
+        shadowW.current = w
+      }
     }
     if (hemi.current) {
       triColor(hemi.current.color, P.hemiSky, w)
@@ -171,7 +267,23 @@ function Lights() {
   return (
     <group>
       <primitive object={target} />
-      <directionalLight ref={sun} position={[20, 30, -60]} intensity={2} />
+      <primitive object={cabin} />
+      <directionalLight
+        ref={sun}
+        target={cabin}
+        position={[20, 30, -60]}
+        intensity={2}
+        castShadow
+        shadow-mapSize={[1024, 1024]}
+        shadow-camera-left={-2.2}
+        shadow-camera-right={2.2}
+        shadow-camera-top={2.2}
+        shadow-camera-bottom={-2.2}
+        shadow-camera-near={10}
+        shadow-camera-far={50}
+        shadow-bias={-0.0005}
+        shadow-normalBias={0.02}
+      />
       <hemisphereLight ref={hemi} args={['#b4dcff', '#4d8a3a', 1]} />
       <spotLight ref={fillA} position={[0.8, 5, -7]} target={target} angle={0.38} penumbra={0.8} distance={14} decay={1.2} intensity={0} color="#9fb4d8" />
       <spotLight ref={fillB} position={[-2, 2.5, 3]} target={target} angle={0.6} penumbra={0.9} distance={8} decay={1.5} intensity={0} color="#6b7fa8" />
@@ -180,22 +292,6 @@ function Lights() {
 }
 
 /* ---------------------------------------------------------------- */
-
-function makeGroundNoise() {
-  const { ctx, texture } = makeCanvasTexture(256, 256)
-  const r = rng(17)
-  ctx.fillStyle = '#e8e8e8'
-  ctx.fillRect(0, 0, 256, 256)
-  for (let i = 0; i < 900; i++) {
-    const g = 170 + Math.floor(r() * 85)
-    ctx.fillStyle = `rgb(${g},${g},${g})`
-    ctx.beginPath()
-    ctx.ellipse(r() * 256, r() * 256, 2 + r() * 10, 1 + r() * 5, r() * Math.PI, 0, Math.PI * 2)
-    ctx.fill()
-  }
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping
-  return texture
-}
 
 function makeCracks() {
   const { ctx, texture } = makeCanvasTexture(512, 512)
@@ -224,32 +320,46 @@ function makeCracks() {
 }
 
 const GROUND_LEN = 700
+/** Une tuile de texture couvre 6 m : assez fin vu depuis le siège, sans répétition visible grâce au brouillard. */
+const GROUND_TILE = 6
 
+/** Sol PBR : « aerial_grass_rock » (Rob Tuytel, Poly Haven, CC0), 512 px, teinté selon w ; fissures de lave en enfer. */
 function Ground() {
   const rt = useRuntime()
-  const { mat, noise, cracks } = useMemo(() => {
-    const noise = makeGroundNoise()
-    noise.repeat.set(60, 70)
+  const maps = useTexture({
+    map: '/cockpit/textures/aerial_grass_rock_diff.jpg',
+    normalMap: '/cockpit/textures/aerial_grass_rock_nor.jpg',
+    roughnessMap: '/cockpit/textures/aerial_grass_rock_rough.jpg',
+  })
+  const { mat, cracks, tiled } = useMemo(() => {
+    const tiled = [maps.map, maps.normalMap, maps.roughnessMap]
+    for (const t of tiled) {
+      t.wrapS = t.wrapT = THREE.RepeatWrapping
+      t.repeat.set(600 / GROUND_TILE, GROUND_LEN / GROUND_TILE)
+      t.anisotropy = 8
+    }
+    maps.map.colorSpace = THREE.SRGBColorSpace
     const cracks = makeCracks()
     cracks.repeat.set(16, 18)
     const mat = new THREE.MeshStandardMaterial({
-      color: '#5aa64a',
-      map: noise,
-      roughness: 0.95,
+      ...maps,
+      normalScale: new THREE.Vector2(0.8, 0.8),
+      roughness: 1,
       metalness: 0,
       emissive: new THREE.Color('#ff5a14'),
       emissiveMap: cracks,
       emissiveIntensity: 0,
     })
-    return { mat, noise, cracks }
-  }, [])
+    return { mat, cracks, tiled }
+  }, [maps])
 
   useFrame((_, delta) => {
     const w = rt.current.world
-    triColor(mat.color, P.ground, w)
+    triColor(mat.color, P.groundTint, w)
     mat.emissiveIntensity = hellness(w) * 2.4
     const dz = ms(rt.current.speed) * delta
-    noise.offset.y += (dz * noise.repeat.y) / GROUND_LEN
+    const dy = dz / GROUND_TILE
+    for (const t of tiled) t.offset.y += dy
     cracks.offset.y += (dz * cracks.repeat.y) / GROUND_LEN
   })
 
@@ -318,17 +428,24 @@ function Mountains() {
     return { mountainMat, volcanoMat, ranges }
   }, [])
 
+  const group = useRef<THREE.Group>(null)
   useFrame(() => {
     const w = rt.current.world
     triColor(mountainMat.color, P.mountain, w)
     triColor(volcanoMat.color, P.volcano, w)
     const h = hellness(w)
+    // Le panorama photo a ses propres montagnes : les reliefs 3D ne surgissent qu'en enfer.
+    const rise = smooth(0.5, 0.8, w)
+    if (group.current) {
+      group.current.visible = rise > 0.001
+      group.current.scale.y = Math.max(0.001, rise)
+    }
     volcanoMat.emissiveIntensity = h * 3.2
     if (crater.current) crater.current.intensity = h * (60000 + Math.sin(performance.now() / 260) * 12000)
   })
 
   return (
-    <group>
+    <group ref={group}>
       {ranges.map((m, i) => (
         <mesh key={i} position={[m.x, m.h / 2 - 1, m.z]} material={mountainMat}>
           <coneGeometry args={[m.rad, m.h, 7]} />
@@ -362,7 +479,10 @@ function Clouds() {
   useFrame((state, delta) => {
     const w = rt.current.world
     triColor(mat.color, P.cloud, w)
+    // Nuages 3D (fumées) seulement en enfer : le ciel photo a déjà les siens.
+    mat.opacity = 0.92 * smooth(0.6, 0.85, w)
     if (group.current) {
+      group.current.visible = mat.opacity > 0.01
       group.current.position.x += delta * (1.5 + 4 * w)
       if (group.current.position.x > 120) group.current.position.x = -120
       group.current.position.y = Math.sin(state.clock.elapsedTime * 0.05) * 2
@@ -384,17 +504,56 @@ function Clouds() {
 
 const TREE_COUNT = 90
 
+/**
+ * Houppier de feuillu : trois boules bosselées fusionnées (240 triangles), avec un dégradé de teinte
+ * du cœur ombré vers les feuilles éclairées. Remplace les cônes, trop « jouet » devant un ciel photo.
+ */
+function makeFoliage(): THREE.BufferGeometry {
+  const r = rng(31)
+  const blobs = [
+    [0, 4.1, 0, 1.75],
+    [0.9, 3.4, 0.35, 1.25],
+    [-0.8, 3.55, -0.3, 1.3],
+  ].map(([x, y, z, rad]) => {
+    const g = new THREE.IcosahedronGeometry(rad, 1)
+    const p = g.attributes.position as THREE.BufferAttribute
+    const v = new THREE.Vector3()
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i)
+      // Bosses déterministes : même déplacement pour les sommets confondus (pas de fissure).
+      const n = Math.sin(v.x * 3.1 + v.y * 1.7) * Math.cos(v.z * 2.6 - v.y * 2.2)
+      v.multiplyScalar(1 + 0.16 * n)
+      p.setXYZ(i, v.x + x, v.y * 0.9 + y, v.z + z)
+    }
+    g.deleteAttribute('normal')
+    g.deleteAttribute('uv')
+    return mergeVertices(g) // sommets partagés : normales lissées
+  })
+  const merged = mergeGeometries(blobs)!
+  merged.computeVertexNormals()
+  const pos = merged.attributes.position as THREE.BufferAttribute
+  const colors = new Float32Array(pos.count * 3)
+  for (let i = 0; i < pos.count; i++) {
+    const t = THREE.MathUtils.clamp((pos.getY(i) - 2.2) / 3.6, 0, 1)
+    const k = 0.55 + 0.45 * t + (r() - 0.5) * 0.06
+    colors[i * 3] = k
+    colors[i * 3 + 1] = k
+    colors[i * 3 + 2] = k
+  }
+  merged.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+  return merged
+}
+
 function Trees() {
   const rt = useRuntime()
   const foliage = useRef<THREE.InstancedMesh>(null)
   const trunks = useRef<THREE.InstancedMesh>(null)
   const dummy = useMemo(() => new THREE.Object3D(), [])
   const { foliageGeo, trunkGeo, foliageMat, trunkMat, items } = useMemo(() => {
-    const foliageGeo = new THREE.ConeGeometry(1.7, 4.4, 8)
-    foliageGeo.translate(0, 2.2 + 1.5, 0)
+    const foliageGeo = makeFoliage()
     const trunkGeo = new THREE.CylinderGeometry(0.14, 0.22, 1.8, 7)
     trunkGeo.translate(0, 0.9, 0)
-    const foliageMat = new THREE.MeshStandardMaterial({ color: '#3b8f3a', roughness: 0.9, flatShading: true })
+    const foliageMat = new THREE.MeshStandardMaterial({ color: '#3b8f3a', roughness: 0.85, vertexColors: true })
     const trunkMat = new THREE.MeshStandardMaterial({ color: '#6b4a2f', roughness: 1 })
     const r = rng(23)
     const items = Array.from({ length: TREE_COUNT }, (_, i) => ({

@@ -20,6 +20,8 @@
   --color-health-bad: #ef4444;
   --color-accent: #38bdf8;
   --color-accent-2: #a78bfa;
+  /* Page « Découvrir le projet » : couleur distincte du groupe « Mise en situation » (accent). */
+  --color-discover: #fbbf24;
 }
 
 :root {
@@ -96,3 +98,15 @@ input[type="range"]::-moz-range-thumb {
   100% { box-shadow: 0 0 0 0 transparent; }
 }
 .pulse-ring { animation: pulse-ring 1.4s ease-out infinite; }
+
+/* Micro-interaction des onglets : léger enfoncement au clic. */
+.nav-pill {
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
+}
+.nav-pill:active { transform: scale(0.96); }
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-pill, input[type="range"]::-webkit-slider-thumb { transition: none; }
+  .nav-pill:active { transform: none; }
+  .pulse-ring, .animate-pulse { animation: none; }
+}

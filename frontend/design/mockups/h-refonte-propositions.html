@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Refonte du site : propositions de design (3 déc. 2026)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink-950:#05070c; --ink-900:#0a0e16; --ink-800:#111724; --ink-700:#1a2334; --ink-600:#273248;
+    --ink-400:#5b6b86; --ink-300:#8d9bb3; --ink-200:#c3cbd9; --ink-100:#e9edf4;
+    --accent:#38bdf8; --discover:#fbbf24; --good:#22c55e; --mid:#f59e0b; --bad:#ef4444;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--ink-950); color:var(--ink-100); font-family:"Space Grotesk",system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  main { max-width:1180px; margin:0 auto; padding:40px 24px 96px; }
+  .kicker { font-family:"JetBrains Mono",monospace; font-size:11px; letter-spacing:.3em; text-transform:uppercase; color:var(--discover); }
+  h1 { font-size:40px; line-height:1.1; margin:10px 0 12px; letter-spacing:-.02em; }
+  h2 { font-size:28px; margin:64px 0 6px; letter-spacing:-.01em; }
+  h2 small { font-family:"JetBrains Mono",monospace; font-size:12px; color:var(--accent); margin-right:10px; }
+  p { color:var(--ink-300); line-height:1.6; }
+  .lead { max-width:820px; font-size:17px; }
+  .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-top:20px; }
+  @media (max-width: 900px) { .grid { grid-template-columns:1fr; } h1 { font-size:30px; } }
+  .card { background:var(--ink-900); border:1px solid var(--ink-700); border-radius:18px; overflow:hidden; display:flex; flex-direction:column; }
+  .card.reco { border-color:color-mix(in oklab, var(--good) 60%, transparent); box-shadow:0 0 0 1px color-mix(in oklab, var(--good) 30%, transparent), 0 20px 60px rgba(34,197,94,.08); }
+  .preview { position:relative; aspect-ratio:16/10; background:#0b0f18; overflow:hidden; }
+  .preview img.bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  /* Vignettes Poly Haven : sphères de test en bas de l’image, on les recadre. */
+  .preview img.bg.ph { height:150%; object-position:50% 0; }
+  .preview .tag { position:absolute; left:10px; bottom:10px; font-family:"JetBrains Mono",monospace; font-size:10px; color:#fff; background:rgba(0,0,0,.55); padding:3px 7px; border-radius:6px; backdrop-filter:blur(6px); }
+  .badge { position:absolute; right:10px; top:10px; font-size:11px; font-weight:600; color:#052e12; background:var(--good); padding:4px 9px; border-radius:999px; }
+  .body { padding:16px 18px 18px; display:flex; flex-direction:column; gap:10px; flex:1; }
+  .body h3 { margin:0; font-size:18px; }
+  .body .what { font-size:14px; color:var(--ink-200); line-height:1.5; margin:0; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  td { padding:5px 0; border-top:1px solid var(--ink-700); vertical-align:top; color:var(--ink-200); }
+  td:first-child { color:var(--ink-400); width:40%; font-family:"JetBrains Mono",monospace; font-size:11px; padding-right:8px; }
+  .src { font-size:11.5px; color:var(--ink-400); line-height:1.5; margin:0; }
+  .src a { color:var(--accent); }
+  .warn { font-size:12px; color:#fcd34d; background:rgba(251,191,36,.08); border:1px solid rgba(251,191,36,.25); border-radius:10px; padding:8px 10px; margin:0; }
+  .meter { display:inline-flex; gap:3px; vertical-align:middle; margin-left:6px; }
+  .meter i { width:10px; height:6px; border-radius:2px; background:var(--ink-600); }
+  .meter.l1 i:nth-child(-n+1), .meter.l2 i:nth-child(-n+2), .meter.l3 i:nth-child(-n+3), .meter.l4 i:nth-child(-n+4), .meter.l5 i:nth-child(-n+5) { background:var(--accent); }
+  .reco-line { margin-top:18px; padding:14px 16px; border-radius:14px; background:rgba(34,197,94,.07); border:1px solid rgba(34,197,94,.3); color:var(--ink-200); font-size:14.5px; line-height:1.55; }
+  .reco-line b { color:#86efac; }
+  .baseline { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-top:18px; }
+  @media (max-width: 900px) { .baseline { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .stat { background:var(--ink-900); border:1px solid var(--ink-700); border-radius:14px; padding:12px 14px; }
+  .stat b { display:block; font-family:"JetBrains Mono",monospace; font-size:22px; color:var(--ink-100); }
+  .stat span { font-size:12px; color:var(--ink-300); }
+  /* Croquis SVG */
+  svg.sketch { position:absolute; inset:0; width:100%; height:100%; }
+  .ideas { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:18px; }
+  @media (max-width: 900px) { .ideas { grid-template-columns:1fr; } }
+  .idea { background:var(--ink-900); border:1px solid var(--ink-700); border-radius:16px; padding:16px 18px; }
+  .idea h4 { margin:0 0 4px; font-size:16px; }
+  .idea p { margin:4px 0 0; font-size:13.5px; }
+  .idea .cost { font-family:"JetBrains Mono",monospace; font-size:11px; color:var(--accent); margin-top:8px; }
+  .demo { margin-top:12px; height:120px; border-radius:12px; background:var(--ink-800); position:relative; overflow:hidden; }
+  /* Démos d'animations (coupées si mouvement réduit) */
+  .reveal-demo div { position:absolute; left:16px; right:16px; height:22px; border-radius:7px; background:var(--ink-600); opacity:0; transform:translateY(16px); animation:rev 3.2s infinite; }
+  .reveal-demo div:nth-child(1){ top:18px; animation-delay:0s; } .reveal-demo div:nth-child(2){ top:48px; animation-delay:.15s; width:70%; } .reveal-demo div:nth-child(3){ top:78px; animation-delay:.3s; width:50%; background:color-mix(in oklab,var(--discover) 50%, var(--ink-600)); }
+  @keyframes rev { 0%,8% { opacity:0; transform:translateY(16px);} 25%,85% { opacity:1; transform:none;} 100% { opacity:0; } }
+  .pill-demo { display:flex; gap:4px; padding:6px; border:1px solid rgba(56,189,248,.4); border-radius:999px; width:max-content; margin:44px auto 0; position:relative; }
+  .pill-demo span { position:relative; z-index:1; font-size:12px; padding:4px 12px; color:var(--ink-200); }
+  .pill-demo .ind { position:absolute; z-index:0; top:6px; bottom:6px; width:72px; border-radius:999px; background:rgba(56,189,248,.22); box-shadow:inset 0 0 0 1px rgba(56,189,248,.55); animation:slide 3s infinite cubic-bezier(.22,1,.36,1); }
+  @keyframes slide { 0%,25% { left:6px; } 33%,58% { left:78px; width:96px; } 66%,92% { left:178px; width:70px; } 100% { left:6px; } }
+  .arch-demo svg { position:absolute; inset:0; width:100%; height:100%; }
+  .arch-demo path.flow { stroke-dasharray:6 200; animation:packet 2.2s linear infinite; }
+  @keyframes packet { from { stroke-dashoffset:206; } to { stroke-dashoffset:0; } }
+  .page-demo div { position:absolute; inset:14px; border-radius:10px; }
+  .page-demo .a { background:linear-gradient(135deg,#0f2a3d,#0a0e16); animation:pa 3.4s infinite; }
+  .page-demo .b { background:linear-gradient(135deg,#3a2a08,#0a0e16); animation:pb 3.4s infinite; }
+  @keyframes pa { 0%,40% { opacity:1; filter:blur(0); transform:scale(1);} 50%,90% { opacity:0; filter:blur(6px); transform:scale(.985);} 100% { opacity:1; } }
+  @keyframes pb { 0%,40% { opacity:0; filter:blur(6px); transform:scale(1.015);} 50%,90% { opacity:1; filter:blur(0); transform:none;} 100% { opacity:0; } }
+  @media (prefers-reduced-motion: reduce) { .reveal-demo div, .pill-demo .ind, .arch-demo path.flow, .page-demo div { animation:none !important; opacity:1; transform:none; } }
+  .foot { margin-top:56px; font-size:12px; color:var(--ink-400); border-top:1px solid var(--ink-700); padding-top:16px; line-height:1.7; }
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">D.A.T.A.S.E.T. · Refonte · à valider</div>
+  <h1>Propositions de design : paysage, intérieur, voitures, animations</h1>
+  <p class="lead">
+    Trois directions par sujet, chacune avec son coût en poids et en fluidité, et une recommandation (cadre vert).
+    Les images des directions « photo » sont les vrais assets candidats (vignettes Poly Haven, Khronos, Kenney),
+    les autres sont des croquis. Rien n'est téléchargé dans le projet ni mis en prod avant ton accord.
+  </p>
+
+  <h2><small>00</small>Point de départ mesuré (cockpit actuel)</h2>
+  <p class="lead">Mesures du 3/12 dans le navigateur intégré (Apple M3 Pro, 1 536 × 1 152 px), build de prod Vite.</p>
+  <div class="baseline">
+    <div class="stat"><b>214</b><span>draw calls par image (dont la passe de reflet de la route)</span></div>
+    <div class="stat"><b>62 k</b><span>triangles par image, 1 120 particules</span></div>
+    <div class="stat"><b>8,9 ms</b><span>par image sur M3 Pro (6,9 ms en DPR 1). Un téléphone milieu de gamme est 5 à 10× plus lent</span></div>
+    <div class="stat"><b>≈ 450 ko</b><span>gzip avant le cockpit (dont three.js 290 ko) ; 0 ko de modèles 3D : tout est procédural</span></div>
+  </div>
+  <p class="src">Budget visé pour 30 personnes sur téléphone : ≤ 150 draw calls, ≤ 150 k triangles, ≤ 3 Mo d'assets 3D en plus (≈ 2 à 3 s en 4G), DPR plafonné à 1,5 et qualité adaptative (bloom et reflets coupés si les images ralentissent). Les fichiers statiques sont servis par nginx avec cache long : 30 visiteurs simultanés ne posent pas de problème côté hébergement.</p>
+
+  <!-- ================= PAYSAGE ================= -->
+  <h2><small>01</small>Paysage du cockpit</h2>
+  <p class="lead">Le principe actuel reste : un seul paramètre lissé (SOH → paradis, crépuscule, enfer) pilote tout le décor. Ce qui change, c'est le niveau de réalisme.</p>
+  <div class="grid">
+    <article class="card reco">
+      <div class="preview">
+        <img class="bg ph" src="https://cdn.polyhaven.com/asset_img/thumbs/flower_road.png?width=1024&height=512" alt="HDRI Flower Road, Poly Haven" />
+        <span class="badge">Recommandé</span>
+        <span class="tag">HDRI « Flower Road », Poly Haven (CC0)</span>
+      </div>
+      <div class="body">
+        <h3>A. Ciel photo + sol PBR</h3>
+        <p class="what">Un vrai ciel photographié (HDRI 1K) en fond et en éclairage : reflets réalistes sur le capot et les vitres. Sol et route en textures photo (herbe, asphalte), arbres instanciés en cartes feuillage. Crépuscule = second HDRI (« Evening Field ») ; enfer = ciel étalonné rouge + sol de lave procédural actuel.</p>
+        <table>
+          <tr><td>Poids ajouté</td><td>≈ 2 à 3 Mo après conversion (2 HDRI 1K : 2,9 Mo bruts ; textures 1K : ≈ 3 Mo brutes, ≈ 1 Mo en WebP/KTX2)</td></tr>
+          <tr><td>Fluidité mobile</td><td>Bonne : le ciel ne coûte qu'un draw call ; textures normal map sur sol et route <span class="meter l2"><i></i><i></i><i></i><i></i><i></i></span></td></tr>
+          <tr><td>Réalisme</td><td>Élevé de jour et au crépuscule, moyen en enfer</td></tr>
+          <tr><td>Risque</td><td>Faible : licence CC0, pas de marque</td></tr>
+        </table>
+        <p class="src">Sources : <a href="https://polyhaven.com/a/flower_road">Flower Road</a> (Greg Zaal, CC0), <a href="https://polyhaven.com/a/evening_field">Evening Field</a> (CC0), textures <a href="https://polyhaven.com/a/aerial_grass_rock">aerial_grass_rock</a> et <a href="https://polyhaven.com/a/asphalt_02">asphalt_02</a> (CC0).</p>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="preview">
+        <svg class="sketch" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-label="Croquis paysage procédural">
+          <defs>
+            <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b7fd0"/><stop offset=".7" stop-color="#b9def4"/></linearGradient>
+            <linearGradient id="haze2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe6f3" stop-opacity="0"/><stop offset="1" stop-color="#cfe6f3" stop-opacity=".9"/></linearGradient>
+          </defs>
+          <rect width="320" height="200" fill="url(#sky2)"/>
+          <path d="M0 120 Q40 70 80 100 T170 88 T260 96 T320 84 V200 H0Z" fill="#7d9fb0"/>
+          <path d="M0 132 Q60 104 120 122 T240 116 T320 120 V200 H0Z" fill="#6f9a72"/>
+          <rect y="100" width="320" height="40" fill="url(#haze2)"/>
+          <path d="M0 140 H320 V200 H0Z" fill="#5f9a4c"/>
+          <path d="M150 140 L170 140 L240 200 L80 200Z" fill="#59606a"/>
+          <g fill="#2f5e33">
+            <path d="M30 140 l8 -26 l8 26z"/><path d="M52 142 l10 -34 l10 34z"/><path d="M258 141 l9 -30 l9 30z"/><path d="M284 143 l11 -38 l11 38z"/>
+          </g>
+          <g stroke="#7fb36a" stroke-width="1" opacity=".7">
+            <path d="M10 196 l2 -8 M20 198 l-1 -9 M34 195 l2 -7 M260 197 l1 -8 M276 196 l-2 -8 M300 198 l1 -9"/>
+          </g>
+        </svg>
+        <span class="tag">Croquis</span>
+      </div>
+      <div class="body">
+        <h3>B. Procédural amélioré</h3>
+        <p class="what">On garde le « tout calculé » : ciel physique (diffusion atmosphérique), brume en hauteur, relief bruité au lieu des cônes, arbres en imposteurs, herbe instanciée près de la route. Aucune image à charger.</p>
+        <table>
+          <tr><td>Poids ajouté</td><td>0 Mo</td></tr>
+          <tr><td>Fluidité mobile</td><td>Moyenne : l'herbe instanciée et le shader de ciel coûtent du GPU, à limiter sur téléphone <span class="meter l3"><i></i><i></i><i></i><i></i><i></i></span></td></tr>
+          <tr><td>Réalisme</td><td>Moyen : plus crédible qu'aujourd'hui, mais reste « jeu vidéo »</td></tr>
+          <tr><td>Risque</td><td>Aucun côté licence ; le plus long à régler à l'œil</td></tr>
+        </table>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="preview">
+        <img class="bg ph" src="https://cdn.polyhaven.com/asset_img/thumbs/straw_rolls_field_01.png?width=1024&height=512" alt="HDRI Straw Rolls Field, Poly Haven" />
+        <span class="tag">Décor photo 2,5D (Poly Haven, CC0)</span>
+      </div>
+      <div class="body">
+        <h3>C. Décor photo 2,5D</h3>
+        <p class="what">Le paysage lointain est une photo panoramique plaquée sur un cylindre, avec 2 ou 3 plans en parallaxe ; seuls la route et le bas-côté sont en 3D. Le plus « photo » depuis le siège, le plus léger pour le GPU.</p>
+        <table>
+          <tr><td>Poids ajouté</td><td>≈ 1,5 à 2 Mo (un panorama 2K en JPG par décor, ≈ 0,5 à 0,7 Mo chacun)</td></tr>
+          <tr><td>Fluidité mobile</td><td>Très bonne <span class="meter l1"><i></i><i></i><i></i><i></i><i></i></span></td></tr>
+          <tr><td>Réalisme</td><td>Très élevé à l'arrêt, faible en mouvement (le fond ne défile pas vraiment)</td></tr>
+          <tr><td>Risque</td><td>Pas de photo d'enfer volcanique CC0 sur Poly Haven : décor 3 à composer</td></tr>
+        </table>
+      </div>
+    </article>
+  </div>
+  <div class="reco-line"><b>Recommandation : A.</b> C'est le meilleur gain de réalisme pour un coût mobile faible, et il améliore aussi l'intérieur (les reflets viennent du même ciel). Les arbres « hyperréalistes » de Poly Haven sont exclus : 60 Mo (Island Tree) à 950 Mo (Pine Tree) de géométrie.</div>
+
+  <!-- ================= INTÉRIEUR ================= -->
+  <h2><small>02</small>Intérieur du cockpit</h2>
+  <p class="lead">Dans les trois cas : plus de bloc devant le combiné, plus de tache de soleil (corrigés en local), et un pommeau de vitesse manuel avec soufflet en cuir.</p>
+  <p class="warn">À savoir : une voiture électrique n'a pas de boîte manuelle. Le pommeau peut surprendre un jury averti ; variante possible, un sélecteur de marche (P R N D) au même endroit.</p>
+  <div class="grid">
+    <article class="card reco">
+      <div class="preview">
+        <svg class="sketch" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-label="Croquis intérieur PBR raffiné">
+          <defs>
+            <linearGradient id="ws" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8cc6ec"/><stop offset="1" stop-color="#d7ecf7"/></linearGradient>
+            <linearGradient id="dash" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2f37"/><stop offset="1" stop-color="#14161b"/></linearGradient>
+            <linearGradient id="wood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5b3b22"/><stop offset=".5" stop-color="#7a5232"/><stop offset="1" stop-color="#5b3b22"/></linearGradient>
+          </defs>
+          <rect width="320" height="200" fill="url(#ws)"/>
+          <path d="M0 92 Q160 70 320 92 V200 H0Z" fill="url(#dash)"/>
+          <path d="M0 112 Q160 96 320 112 L320 118 Q160 102 0 118Z" fill="url(#wood)"/>
+          <rect x="66" y="78" width="86" height="30" rx="5" fill="#05070a" stroke="#333" />
+          <circle cx="92" cy="93" r="10" fill="none" stroke="#22c55e" stroke-width="2"/>
+          <rect x="170" y="98" width="96" height="62" rx="6" fill="#06080c" stroke="#2a2f38"/>
+          <rect x="176" y="104" width="38" height="50" rx="3" fill="#0d1422"/><rect x="218" y="104" width="42" height="24" rx="3" fill="#0d1422"/>
+          <circle cx="110" cy="150" r="40" fill="none" stroke="#1a1b20" stroke-width="10"/>
+          <circle cx="110" cy="150" r="40" fill="none" stroke="#3a3c44" stroke-width="1"/>
+          <rect x="98" y="140" width="24" height="18" rx="5" fill="#1d1f25"/>
+          <path d="M150 200 Q160 172 172 200Z" fill="#191a1f"/>
+          <rect x="157" y="168" width="6" height="18" rx="2" fill="#9aa0aa"/>
+          <circle cx="160" cy="166" r="7" fill="#1b1b1f" stroke="#c9ccd2" stroke-width="1.2"/>
+          <text x="10" y="192" font-family="JetBrains Mono" font-size="7" fill="#c3cbd9">cuir · alu brossé · bois · AO précalculée</text>
+        </svg>
+        <span class="badge">Recommandé</span>
+        <span class="tag">Croquis</span>
+      </div>
+      <div class="body">
+        <h3>A. Procédural PBR raffiné</h3>
+        <p class="what">On garde la scène actuelle (écrans tactiles, LED santé) et on la rend crédible : planche galbée (splines), coutures, textures photo 512 px (cuir grainé, plastique moussé, alu brossé, insert bois ou carbone), ombres de contact précalculées, volant à 3 branches détaillé, pommeau avec soufflet.</p>
+        <table>
+          <tr><td>Poids ajouté</td><td>≈ 0,8 à 1,2 Mo (4 à 5 matériaux CC0 Poly Haven en 512 px)</td></tr>
+          <tr><td>Fluidité mobile</td><td>Bonne : on fusionne les pièces par matériau, ce qui fait baisser les draw calls (≈ −40) <span class="meter l2"><i></i><i></i><i></i><i></i><i></i></span></td></tr>
+          <tr><td>Réalisme</td><td>Élevé de près ; cohérent avec le grand écran façon Tesla</td></tr>
+          <tr><td>Risque</td><td>Faible : rien à vérifier côté marque</td></tr>
+        </table>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="preview">
+        <svg class="sketch" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-label="Croquis intérieur modèle 3D importé">
+          <rect width="320" height="200" fill="#a8d2ee"/>
+          <path d="M0 86 C80 60 240 60 320 86 V200 H0Z" fill="#202227"/>
+          <path d="M20 100 C100 80 220 80 300 100" stroke="#3a3d45" stroke-width="2" fill="none"/>
+          <rect x="60" y="74" width="100" height="32" rx="8" fill="#08090c"/>
+          <rect x="172" y="92" width="100" height="58" rx="4" fill="#08090c"/>
+          <ellipse cx="108" cy="150" rx="44" ry="40" fill="none" stroke="#141519" stroke-width="12"/>
+          <path d="M40 200 Q50 150 80 140 L90 200Z M280 200 Q270 150 240 140 L230 200Z" fill="#2a2420"/>
+          <text x="10" y="192" font-family="JetBrains Mono" font-size="7" fill="#c3cbd9">modèle d'habitacle importé (glTF), écrans redessinés</text>
+        </svg>
+        <span class="tag">Croquis</span>
+      </div>
+      <div class="body">
+        <h3>B. Habitacle importé (Sketchfab CC-BY)</h3>
+        <p class="what">Remplacer la géométrie par un vrai modèle d'habitacle sous licence libre, décimé et compressé (Draco/meshopt, KTX2), puis y replacer nos écrans canvas.</p>
+        <table>
+          <tr><td>Poids ajouté</td><td>≈ 3 à 8 Mo selon le modèle, après compression</td></tr>
+          <tr><td>Fluidité mobile</td><td>Risquée : les habitacles détaillés gratuits font souvent 0,5 à 2 M de triangles <span class="meter l4"><i></i><i></i><i></i><i></i><i></i></span></td></tr>
+          <tr><td>Réalisme</td><td>Le plus élevé, si on trouve le bon modèle</td></tr>
+          <tr><td>Risque</td><td>Élevé : la plupart des intérieurs réalistes reproduisent une marque (ex. « Honda e detailed interior », CC-BY mais 2,2 M de triangles et marque Honda)</td></tr>
+        </table>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="preview">
+        <svg class="sketch" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-label="Croquis intérieur minimal premium">
+          <rect width="320" height="200" fill="#c6e3f4"/>
+          <rect y="96" width="320" height="104" fill="#e6e1d8"/>
+          <rect y="96" width="320" height="10" fill="#b9a68c"/>
+          <rect x="0" y="106" width="320" height="2" fill="#22c55e" opacity=".9"/>
+          <rect x="150" y="70" width="140" height="78" rx="8" fill="#0b0d12"/>
+          <circle cx="90" cy="156" r="40" fill="none" stroke="#2b2b2f" stroke-width="9"/>
+          <rect x="74" y="146" width="32" height="20" rx="8" fill="#3a3a40"/>
+          <text x="10" y="192" font-family="JetBrains Mono" font-size="7" fill="#5b6b86">tissu clair · bois · un seul grand écran</text>
+        </svg>
+        <span class="tag">Croquis</span>
+      </div>
+      <div class="body">
+        <h3>C. Minimal premium clair</h3>
+        <p class="what">Intérieur épuré et lumineux, façon VE scandinave : planche plate en tissu clair et bois, un seul grand écran, combiné réduit à une bande. Plus « design » que réaliste au sens strict.</p>
+        <table>
+          <tr><td>Poids ajouté</td><td>≈ 0,3 Mo</td></tr>
+          <tr><td>Fluidité mobile</td><td>Très bonne <span class="meter l1"><i></i><i></i><i></i><i></i><i></i></span></td></tr>
+          <tr><td>Réalisme</td><td>Moyen ; tranche avec le style sombre du site</td></tr>
+          <tr><td>Risque</td><td>Faible ; le combiné non paramétrable disparaît presque</td></tr>
+        </table>
+      </div>
+    </article>
+  </div>
+  <div class="reco-line"><b>Recommandation : A.</b> C'est le seul qui donne un vrai réalisme sans dépendre d'un modèle externe ni d'une marque, et qui tient les 30 téléphones. Avec le paysage A, les reflets du ciel photo font une grande partie du réalisme.</div>
+
+  <!-- ================= VOITURES ================= -->
+  <h2><small>03</small>Voitures de la vue voiture</h2>
+  <p class="lead">Six voitures sur le parking aujourd'hui (citadine, berline, SUV, utilitaire), dessinées en blocs. Licences acceptées : CC0 ou CC-BY, source et licence notées dans le code et la doc.</p>
+  <div class="grid">
+    <article class="card reco">
+      <div class="preview">
+        <img class="bg" src="https://github.com/KhronosGroup/glTF-Sample-Assets/raw/main/Models/CarConcept/screenshot/screenshot_Large.jpg" alt="CarConcept, Khronos glTF Sample Assets" />
+        <span class="badge">Recommandé</span>
+        <span class="tag">CarConcept, Khronos (CC-BY 4.0)</span>
+      </div>
+      <div class="body">
+        <h3>A. Un concept-car réaliste, décliné</h3>
+        <p class="what">Le modèle « CarConcept » des exemples officiels glTF : carrosserie vernie réaliste, intérieur, variantes de peinture intégrées. Chargé une seule fois et cloné six fois, chaque voiture avec sa couleur.</p>
+        <table>
+          <tr><td>Poids ajouté</td><td>≈ 10 Mo bruts (9,8 à 11,7 Mo selon la version) ; ≈ 3 à 4 Mo visés après compression meshopt + KTX2</td></tr>
+          <tr><td>Fluidité mobile</td><td>Correcte avec une version allégée pour les voitures du fond <span class="meter l3"><i></i><i></i><i></i><i></i><i></i></span></td></tr>
+          <tr><td>Réalisme</td><td>Élevé ; mais une seule silhouette pour les six voitures</td></tr>
+          <tr><td>Licence</td><td>CC-BY 4.0, © 2024 Darmstadt Graphics Group GmbH, modèle et textures Eric Chadwick, d'après un modèle CC0 de « Unity Fan »</td></tr>
+        </table>
+        <p class="warn">Logo : la voiture porte des logos Khronos (marque déposée, hors licence CC-BY). Pas de marque de constructeur automobile. Il faudra masquer ces logos dans les textures.</p>
+        <p class="src">Source : <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept">KhronosGroup/glTF-Sample-Assets, Models/CarConcept</a>.</p>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="preview">
+        <img class="bg" src="https://kenney.nl/media/pages/assets/car-kit/81f9d77bc7-1775131953/preview.png" alt="Car Kit, Kenney" />
+        <span class="tag">Car Kit, Kenney (CC0)</span>
+      </div>
+      <div class="body">
+        <h3>B. Kit CC0 low-poly + rendu PBR</h3>
+        <p class="what">45 véhicules (berlines, SUV, utilitaires, camions) au même style, avec peinture vernie, reflets du ciel et ombres de contact. Couvre exactement les silhouettes de la flotte.</p>
+        <table>
+          <tr><td>Poids ajouté</td><td>≈ 0,2 à 0,4 Mo pour 4 silhouettes</td></tr>
+          <tr><td>Fluidité mobile</td><td>Excellente <span class="meter l1"><i></i><i></i><i></i><i></i><i></i></span></td></tr>
+          <tr><td>Réalisme</td><td>Faible : style « jouet », pas réaliste</td></tr>
+          <tr><td>Licence</td><td>CC0, aucune marque</td></tr>
+        </table>
+        <p class="src">Sources : <a href="https://kenney.nl/assets/car-kit">Kenney Car Kit</a> (CC0, v3.1) ; alternative <a href="https://quaternius.itch.io/lowpoly-cars">Quaternius LowPoly Cars</a> (CC0, 2,6 Mo, FBX/OBJ/Blend).</p>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="preview">
+        <svg class="sketch" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-label="Croquis quatre silhouettes réalistes">
+          <rect width="320" height="200" fill="#10151f"/>
+          <rect y="140" width="320" height="60" fill="#1b2230"/>
+          <g fill="#3a4a63" stroke="#8da2c0" stroke-width=".8">
+            <path d="M14 136 q4 -16 18 -18 l20 -8 q14 -4 26 6 l10 8 q8 2 8 12 v4 h-82z"/>
+            <path d="M96 136 q2 -14 16 -16 l24 -12 q20 -4 34 8 l12 6 q10 2 10 12 v6 h-96z"/>
+            <path d="M196 136 v-22 q2 -10 14 -12 h40 q12 0 16 14 l6 2 q6 2 6 10 v8 h-82z"/>
+            <path d="M282 136 v-34 q0 -6 6 -6 h22 v40z"/>
+          </g>
+          <g fill="#05070c"><circle cx="30" cy="138" r="7"/><circle cx="78" cy="138" r="7"/><circle cx="116" cy="138" r="7"/><circle cx="170" cy="138" r="7"/><circle cx="214" cy="138" r="7"/><circle cx="262" cy="138" r="7"/></g>
+          <text x="10" y="190" font-family="JetBrains Mono" font-size="7" fill="#8d9bb3">citadine · berline · SUV · utilitaire (modèles à choisir)</text>
+        </svg>
+        <span class="tag">Croquis</span>
+      </div>
+      <div class="body">
+        <h3>C. Quatre modèles réalistes choisis un par un</h3>
+        <p class="what">Une citadine, une berline, un SUV et un utilitaire réalistes sous CC-BY (Sketchfab, téléchargeables), chacun vérifié sans logo, puis compressé sous 1 Mo.</p>
+        <table>
+          <tr><td>Poids ajouté</td><td>≈ 3 à 4 Mo pour 4 modèles</td></tr>
+          <tr><td>Fluidité mobile</td><td>Correcte si chaque modèle reste sous ≈ 30 k triangles <span class="meter l3"><i></i><i></i><i></i><i></i><i></i></span></td></tr>
+          <tr><td>Réalisme</td><td>Élevé, avec la variété de la flotte</td></tr>
+          <tr><td>Risque</td><td>Élevé : la plupart des modèles réalistes gratuits copient une vraie voiture (forme, calandre, logo). Les recherches n'ont pas trouvé de candidat sûr ; il faut une sélection à la main</td></tr>
+        </table>
+      </div>
+    </article>
+  </div>
+  <div class="reco-line"><b>Recommandation : A pour vendredi</b> (licence claire, pas de constructeur, une seule ressource à optimiser), en gardant les silhouettes actuelles en secours pour la citadine et l'utilitaire si tu tiens à la variété. <b>C plus tard</b>, si on trouve quatre modèles sans marque.</div>
+
+  <!-- ================= DESIGN & ANIMATIONS ================= -->
+  <h2><small>04</small>Design général et animations</h2>
+  <p class="lead">Déjà en local : apparitions au scroll et chiffres qui comptent sur « Découvrir le projet », enfoncement des onglets au clic, et respect de prefers-reduced-motion partout (MotionConfig + CSS).</p>
+  <div class="ideas">
+    <div class="idea">
+      <h4>Transitions entre pages</h4>
+      <p>Fondu enchaîné avec léger flou (≈ 300 ms). Vers une page 3D, un voile sombre masque l'initialisation WebGL, puis s'ouvre quand la scène est prête.</p>
+      <div class="demo page-demo"><div class="a"></div><div class="b"></div></div>
+      <div class="cost">Motion (déjà installé) · 0 ko · coût nul</div>
+    </div>
+    <div class="idea">
+      <h4>Indicateur d'onglet qui glisse</h4>
+      <p>Le fond de l'onglet actif glisse d'une page à l'autre dans le groupe « Mise en situation » (animation de layout partagée).</p>
+      <div class="demo"><div class="pill-demo"><div class="ind"></div><span>Cockpit</span><span>Vue voiture</span><span>Pack 3D</span></div></div>
+      <div class="cost">Motion layoutId · 0 ko</div>
+    </div>
+    <div class="idea">
+      <h4>Schéma d'architecture animé</h4>
+      <p>Au scroll, une « requête » part du navigateur vers l'API, puis vers le bucket, et la réponse revient. Ça montre le parcours d'une prédiction en 3 secondes.</p>
+      <div class="demo arch-demo">
+        <svg viewBox="0 0 320 120">
+          <g font-family="JetBrains Mono" font-size="8" fill="#c3cbd9">
+            <rect x="12" y="44" width="70" height="30" rx="6" fill="#111724" stroke="#a78bfa"/><text x="22" y="62">Navigateur</text>
+            <rect x="126" y="44" width="70" height="30" rx="6" fill="#111724" stroke="#22c55e"/><text x="140" y="62">API</text>
+            <rect x="240" y="44" width="70" height="30" rx="6" fill="#111724" stroke="#f59e0b"/><text x="254" y="62">Bucket</text>
+          </g>
+          <path d="M82 59 H126 M196 59 H240" stroke="#273248" stroke-width="2"/>
+          <path class="flow" d="M82 59 H126 M196 59 H240" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" fill="none"/>
+        </svg>
+      </div>
+      <div class="cost">Motion useScroll, ou GSAP ScrollTrigger (+ ≈ 40 ko gzip)</div>
+    </div>
+    <div class="idea">
+      <h4>Apparitions au scroll (en place)</h4>
+      <p>Sections et cartes des modèles apparaissent en léger décalé ; les deux chiffres du dataset comptent jusqu'à 50 000 et 2 600.</p>
+      <div class="demo reveal-demo"><div></div><div></div><div></div></div>
+      <div class="cost">Fait en local · Motion whileInView</div>
+    </div>
+    <div class="idea">
+      <h4>Qualité adaptative pour les 30 téléphones</h4>
+      <p>drei PerformanceMonitor : si les images ralentissent, on baisse la résolution, puis on coupe le reflet de la route et le bloom. Un téléphone faible garde la démo fluide au lieu de saccader.</p>
+      <div class="cost">Recommandé dans tous les cas · invisible sur un bon appareil</div>
+    </div>
+    <div class="idea">
+      <h4>Mode démo et QR code</h4>
+      <p>Un bouton « Démo » fait défiler les scénarios Neuve → Fin de vie (paysage qui bascule du paradis à l'enfer) pendant la présentation. Un QR code sur l'accueil desktop permet aux 30 personnes d'ouvrir le site sur leur téléphone.</p>
+      <div class="cost">Faible · très efficace en soutenance</div>
+    </div>
+    <div class="idea">
+      <h4>Écran de chargement honnête</h4>
+      <p>Barre de progression réelle des assets (drei useProgress) et message « API en cours de réveil » si la première réponse tarde (démarrage à froid de Cloud Run).</p>
+      <div class="cost">Faible · utile avec les assets photo</div>
+    </div>
+    <div class="idea">
+      <h4>Retour haptique sur mobile</h4>
+      <p>Vibration courte quand le risque change de niveau ou quand on franchit le seuil des 80 % de SOH (navigator.vibrate, Android uniquement).</p>
+      <div class="cost">Quelques lignes · désactivé si mouvement réduit</div>
+    </div>
+  </div>
+
+  <div class="foot">
+    Tailles mesurées sur les API et pages des sources le 3/12/2026 : HDRI 1K Poly Haven 1,30 Mo (Flower Road) à 1,64 Mo (Straw Rolls Field) ; textures 1K JPG 0,36 à 1,24 Mo par carte ;
+    CarConcept 9,8 à 11,7 Mo selon la version ; Quaternius 2,6 Mo (archive). Les poids « après compression » sont des estimations, à confirmer au téléchargement.
+    Fluidité : estimations à partir des mesures du cockpit actuel ; chaque direction validée sera mesurée en vrai (draw calls, triangles, ms par image, test en émulation mobile).
+  </div>
+</main>
+</body>
+</html>

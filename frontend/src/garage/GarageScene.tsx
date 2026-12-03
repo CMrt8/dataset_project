@@ -1,35 +1,44 @@
 /**
- * Parking 3D de la vue voiture : voitures procédurales (boîtes arrondies),
+ * Parking 3D de la vue voiture : voitures réalistes (CarModel, modèle CC BY 4.0, voir CarModel.tsx),
  * halo au sol et batterie sous plancher colorés selon le SOH prédit.
  * Un clic (ou un tap) sur une voiture la sélectionne.
  */
 import { Suspense, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
-import { ContactShadows, OrbitControls, RoundedBox } from '@react-three/drei'
+import { Environment, Lightformer, OrbitControls, PerformanceMonitor, Preload } from '@react-three/drei'
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
 import * as THREE from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import type { FailureRisk, PredictionResponse } from '../api/types'
 import { fmtInt, sohColor } from '../lib/health'
+import { useAdaptiveQuality } from '../lib/adaptiveQuality'
 
 import type { BodyType, Vehicle } from './fleet'
+import { CarModel, carHeight, carLength } from './CarModel'
 
-/** Gabarits (mètres) : longueur, largeur, hauteur de caisse, habitacle. */
-const BODY: Record<BodyType, { L: number; W: number; H: number; cabinL: number; cabinH: number; cabinZ: number }> = {
-  citadine: { L: 3.7, W: 1.75, H: 0.72, cabinL: 2.0, cabinH: 0.62, cabinZ: -0.15 },
-  berline: { L: 4.7, W: 1.86, H: 0.66, cabinL: 2.5, cabinH: 0.56, cabinZ: -0.2 },
-  suv: { L: 4.8, W: 1.95, H: 0.92, cabinL: 2.9, cabinH: 0.68, cabinZ: -0.3 },
-  utilitaire: { L: 5.3, W: 2.0, H: 1.0, cabinL: 3.9, cabinH: 1.1, cabinZ: -0.55 },
-}
-
-const WHEEL_R = 0.36
-const FLOOR_Y = 0.3
+const CAR_WIDTH = 2.0
 
 /** Hauteur de l'étiquette au-dessus d'une voiture. */
 function labelHeight(body: BodyType): number {
-  const d = BODY[body]
-  return FLOOR_Y + d.H + d.cabinH + 0.75
+  return carHeight(body) + 0.75
 }
+
+/**
+ * Ombre portée « pastille » sous chaque voiture : une texture dégradée partagée, sans passe de rendu en plus
+ * (ContactShadows redessinait toute la flotte à chaque image, soit deux fois plus de triangles).
+ */
+const BLOB_SHADOW = (() => {
+  const c = document.createElement('canvas')
+  c.width = c.height = 128
+  const g = c.getContext('2d')!
+  const grad = g.createRadialGradient(64, 64, 8, 64, 64, 64)
+  grad.addColorStop(0, 'rgba(0,0,0,0.85)')
+  grad.addColorStop(0.55, 'rgba(0,0,0,0.55)')
+  grad.addColorStop(1, 'rgba(0,0,0,0)')
+  g.fillStyle = grad
+  g.fillRect(0, 0, 128, 128)
+  return new THREE.CanvasTexture(c)
+})()
 
 /** Emplacements : deux rangées de trois, voitures face à l'allée centrale. */
 export function slotPosition(index: number): [number, number, number] {
@@ -47,7 +56,7 @@ interface CarProps {
 }
 
 function Car({ vehicle, index, prediction, selected, onSelect }: CarProps) {
-  const dims = BODY[vehicle.body]
+  const length = carLength(vehicle.body)
   const [x, , z] = slotPosition(index)
   const facing = index < 3 ? 0 : Math.PI // les deux rangées regardent l'allée
   const group = useRef<THREE.Group>(null)
@@ -58,12 +67,6 @@ function Car({ vehicle, index, prediction, selected, onSelect }: CarProps) {
   const soh = prediction?.soh_pct ?? null
   const risk: FailureRisk | null = prediction?.failure_risk ?? null
   const health = soh === null ? '#5b6b86' : sohColor(soh)
-
-  const paint = useMemo(
-    () => new THREE.MeshPhysicalMaterial({ color: vehicle.paint, metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.15 }),
-    [vehicle.paint],
-  )
-  useEffect(() => () => paint.dispose(), [paint])
 
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime
@@ -81,66 +84,46 @@ function Car({ vehicle, index, prediction, selected, onSelect }: CarProps) {
     onSelect(vehicle.id)
   }
 
-  const wheels: [number, number][] = [
-    [dims.W / 2 - 0.12, dims.L / 2 - 0.85],
-    [-dims.W / 2 + 0.12, dims.L / 2 - 0.85],
-    [dims.W / 2 - 0.12, -dims.L / 2 + 0.8],
-    [-dims.W / 2 + 0.12, -dims.L / 2 + 0.8],
-  ]
-
   return (
     <group position={[x, 0, z]} rotation-y={facing}>
       {/* Halo de santé au sol */}
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.012, 0]}>
-        <planeGeometry args={[dims.W + 1.3, dims.L + 1.3]} />
+        <planeGeometry args={[CAR_WIDTH + 1.3, length + 1.3]} />
         <meshBasicMaterial ref={halo} color={health} transparent opacity={0.28} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
       </mesh>
-      {selected && <SelectionRing radius={Math.max(dims.L, dims.W) / 2 + 0.9} />}
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.015, 0]}>
+        <planeGeometry args={[CAR_WIDTH + 0.5, length + 0.6]} />
+        <meshBasicMaterial map={BLOB_SHADOW} transparent depthWrite={false} toneMapped={false} />
+      </mesh>
+      {selected && <SelectionRing radius={length / 2 + 0.9} />}
 
-      <group
-        ref={group}
-        onClick={select}
-        onPointerOver={(e) => {
-          e.stopPropagation()
-          setHovered(true)
-          document.body.style.cursor = 'pointer'
-        }}
-        onPointerOut={() => {
-          setHovered(false)
-          document.body.style.cursor = ''
-        }}
-      >
-        {/* Caisse */}
-        <RoundedBox args={[dims.W, dims.H, dims.L]} radius={0.16} smoothness={3} position={[0, FLOOR_Y + dims.H / 2, 0]} material={paint} castShadow />
-        {/* Habitacle vitré */}
-        <RoundedBox args={[dims.W - 0.18, dims.cabinH, dims.cabinL]} radius={0.14} smoothness={3} position={[0, FLOOR_Y + dims.H + dims.cabinH / 2 - 0.04, dims.cabinZ]} castShadow>
-          <meshPhysicalMaterial color="#0b1220" metalness={0.2} roughness={0.08} clearcoat={1} />
-        </RoundedBox>
+      <group ref={group}>
+        {/* Boîte de clic invisible (aucun draw call) : le pointeur ne teste que 12 triangles par voiture
+            au lieu des ≈ 25 000 du modèle, à chaque mouvement de souris. */}
+        <mesh
+          visible={false}
+          position={[0, carHeight(vehicle.body) / 2, 0]}
+          onClick={select}
+          onPointerOver={(e) => {
+            e.stopPropagation()
+            setHovered(true)
+            document.body.style.cursor = 'pointer'
+          }}
+          onPointerOut={() => {
+            setHovered(false)
+            document.body.style.cursor = ''
+          }}
+        >
+          <boxGeometry args={[CAR_WIDTH, carHeight(vehicle.body), length]} />
+        </mesh>
+        <Suspense fallback={null}>
+          <CarModel body={vehicle.body} paint={vehicle.paint} plate={vehicle.id} />
+        </Suspense>
         {/* Batterie sous plancher : la couleur suit le SOH */}
-        <mesh position={[0, FLOOR_Y - 0.06, 0]}>
-          <boxGeometry args={[dims.W - 0.35, 0.09, dims.L - 1.3]} />
+        <mesh position={[0, 0.07, 0]}>
+          <boxGeometry args={[CAR_WIDTH - 0.6, 0.05, length - 1.4]} />
           <meshStandardMaterial ref={battery} color="#0a0e16" emissive={health} emissiveIntensity={2.2} toneMapped={false} />
         </mesh>
-        {/* Phares et feux */}
-        {[-1, 1].map((s) => (
-          <group key={s}>
-            <mesh position={[s * (dims.W / 2 - 0.3), FLOOR_Y + dims.H * 0.62, dims.L / 2 + 0.005]}>
-              <boxGeometry args={[0.36, 0.09, 0.02]} />
-              <meshBasicMaterial color="#e8f4ff" toneMapped={false} />
-            </mesh>
-            <mesh position={[s * (dims.W / 2 - 0.28), FLOOR_Y + dims.H * 0.7, -dims.L / 2 - 0.005]}>
-              <boxGeometry args={[0.4, 0.08, 0.02]} />
-              <meshBasicMaterial color="#ff2a2a" toneMapped={false} />
-            </mesh>
-          </group>
-        ))}
-        {/* Roues */}
-        {wheels.map(([wx, wz], i) => (
-          <mesh key={i} position={[wx, WHEEL_R, wz]} rotation-z={Math.PI / 2} castShadow>
-            <cylinderGeometry args={[WHEEL_R, WHEEL_R, 0.26, 24]} />
-            <meshStandardMaterial color="#0d0f13" roughness={0.85} />
-          </mesh>
-        ))}
       </group>
 
     </group>
@@ -168,7 +151,7 @@ function ParkingLot() {
   }, [])
   return (
     <group>
-      <mesh rotation-x={-Math.PI / 2} receiveShadow>
+      <mesh rotation-x={-Math.PI / 2}>
         <planeGeometry args={[80, 80]} />
         <meshStandardMaterial color="#0b0f17" roughness={0.9} metalness={0.1} />
       </mesh>
@@ -254,40 +237,51 @@ export function GarageScene({ fleet, predictions, selectedId, onSelect }: Garage
   const selectedIndex = fleet.findIndex((v) => v.id === selectedId)
   const target = selectedIndex >= 0 ? slotPosition(selectedIndex) : null
   const labels = useRef<(HTMLElement | null)[]>([])
+  const quality = useAdaptiveQuality()
 
   return (
     <div className="relative h-full w-full overflow-hidden">
     <Canvas
-      dpr={[1, 1.5]}
-      shadows
+      dpr={quality.dpr}
       camera={{ position: [0, 12.5, 15.5], fov: 42, near: 0.1, far: 200 }}
       gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, powerPreference: 'high-performance' }}
       onPointerMissed={() => onSelect(null)}
       className="h-full w-full touch-none"
     >
+      <PerformanceMonitor {...quality.monitor} />
       <color attach="background" args={['#05070c']} />
       <fog attach="fog" args={['#05070c', 28, 60]} />
       <hemisphereLight args={['#9fb6d8', '#0b0f17', 0.55]} />
-      <directionalLight position={[8, 14, 6]} intensity={1.6} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-16} shadow-camera-right={16} shadow-camera-top={12} shadow-camera-bottom={-12} />
+      <directionalLight position={[8, 14, 6]} intensity={1.6} />
       <pointLight position={[-10, 5, 0]} intensity={30} color="#38bdf8" />
       <pointLight position={[10, 5, 0]} intensity={20} color="#a78bfa" />
 
       <Suspense fallback={null}>
+        {/* Reflets de studio calculés une fois (aucun fichier) : la peinture vernie en a besoin. */}
+        <Environment resolution={256} frames={1}>
+          <Lightformer form="rect" intensity={2.2} position={[0, 9, 0]} rotation-x={Math.PI / 2} scale={[18, 6, 1]} />
+          <Lightformer form="rect" intensity={1.2} color="#9fc6ff" position={[-12, 4, 0]} rotation-y={Math.PI / 2} scale={[20, 3, 1]} />
+          <Lightformer form="rect" intensity={1.0} color="#c9b8ff" position={[12, 4, 0]} rotation-y={-Math.PI / 2} scale={[20, 3, 1]} />
+          <Lightformer form="ring" intensity={1.5} position={[0, 5, -14]} scale={6} />
+        </Environment>
         <ParkingLot />
         {fleet.map((v, i) => (
           <Car key={v.id} vehicle={v} index={i} prediction={predictions[v.id]} selected={v.id === selectedId} onSelect={onSelect} />
         ))}
-        <ContactShadows position={[0, 0.01, 0]} opacity={0.6} scale={40} blur={2.2} far={4} />
+        {/* Compile les shaders et envoie les textures avant la première image : pas d'à-coup au premier rendu. */}
+        <Preload all />
       </Suspense>
 
       <LabelProjector fleet={fleet} labels={labels} />
       <OrbitControls makeDefault enablePan={false} minDistance={6} maxDistance={40} minPolarAngle={0.25} maxPolarAngle={1.25} />
       <CameraFocus target={target} />
 
-      <EffectComposer>
-        <Bloom mipmapBlur intensity={0.9} luminanceThreshold={0.7} luminanceSmoothing={0.2} radius={0.6} />
-        <Vignette eskil={false} offset={0.25} darkness={0.7} />
-      </EffectComposer>
+      {!quality.low && (
+        <EffectComposer>
+          <Bloom mipmapBlur intensity={0.9} luminanceThreshold={0.7} luminanceSmoothing={0.2} radius={0.6} />
+          <Vignette eskil={false} offset={0.25} darkness={0.7} />
+        </EffectComposer>
+      )}
     </Canvas>
     {/* Étiquettes cliquables (accessibles au clavier et au tap), positionnées par LabelProjector */}
     <div className="pointer-events-none absolute inset-0">

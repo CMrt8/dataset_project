@@ -54,7 +54,7 @@ export function Cluster() {
       <mesh position={[0, 0, 0.002]} material={m.screenGlass} renderOrder={5}>
         <planeGeometry args={[0.46, 0.18]} />
       </mesh>
-      <mesh position={[0, 0, -0.006]} material={m.pianoBlack}>
+      <mesh position={[0, 0, -0.006]} material={m.bezel}>
         <boxGeometry args={[0.5, 0.21, 0.01]} />
       </mesh>
     </group>
@@ -135,7 +135,7 @@ export function CenterScreen({ input, onChange, mode }: CenterScreenProps) {
 
   return (
     <group position={[0.1, 0.91, -0.58]} rotation={[-0.08, -0.25, 0]}>
-      <RoundedBox args={[w + 0.03, h + 0.03, 0.022]} radius={0.012} position={[0, 0, -0.013]} material={m.pianoBlack} />
+      <RoundedBox args={[w + 0.03, h + 0.03, 0.022]} radius={0.012} position={[0, 0, -0.013]} material={m.bezel} />
       <mesh
         onPointerDown={(e) => {
           if (rt.current.power < 0.5) return

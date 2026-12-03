@@ -53,7 +53,8 @@ export function triNum(t: Tri<number>, w: number): number {
 export const PALETTE = {
   skyTop: ['#2a78d6', '#2b2452', '#240404'],
   skyHorizon: ['#a9d8f5', '#f0874a', '#e0401a'],
-  fog: ['#b5dcf3', '#b4664c', '#6a120a'],
+  // Brume accordée à l'horizon des photos de ciel (jour, soir), pour fondre le sol 3D dans le panorama.
+  fog: ['#9fb0a6', '#9a7a62', '#6a120a'],
   fogNear: [140, 70, 30],
   fogFar: [700, 560, 460],
   sunColor: ['#fff3c8', '#ff8f40', '#ff3a10'],
@@ -67,14 +68,16 @@ export const PALETTE = {
   hemiGround: ['#4d8a3a', '#4a3020', '#2a0505'],
   hemiIntensity: [2.0, 0.9, 0.7],
   ground: ['#6cc257', '#7a6038', '#2c0a07'],
+  /** Teinte multipliée à la texture photo du sol. */
+  groundTint: ['#b4cf98', '#b8927a', '#3a1410'],
   road: ['#6c727c', '#4c4844', '#2a1814'],
   roadMirror: [0.04, 0.12, 0.28],
-  foliage: ['#3fa142', '#d07a2e', '#3a1a10'],
+  foliage: ['#4d7d3a', '#d07a2e', '#3a1a10'],
   trunk: ['#6b4a2f', '#3a2a20', '#140806'],
   mountain: ['#7fb08a', '#6a4646', '#1c0606'],
   volcano: ['#5f9e62', '#6a4436', '#180505'],
   cloud: ['#ffffff', '#f0a890', '#2a1410'],
-  envIntensity: [1.0, 0.6, 0.45],
+  envIntensity: [0.7, 0.5, 0.45],
 } as const
 
 /** 0 en plein jour, 1 dès qu'il fait sombre (crépuscule avancé et enfer). */

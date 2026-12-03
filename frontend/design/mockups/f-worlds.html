@@ -1,0 +1,110 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>F · Décor selon la santé</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{background:#05070c;color:#e9edf4;font-family:"Space Grotesk",sans-serif;overflow:hidden}
+.scene{position:absolute;inset:0;overflow:hidden}
+.sky,.sun,.hills,.hills2,.ground,.road,.fx,.dash,.hud,.label{position:absolute}
+.sky{inset:0}
+.sun{border-radius:50%}
+.hills{left:-10%;right:-10%;height:30%;top:36%}
+.hills2{left:-10%;right:-10%;height:24%;top:44%}
+.ground{left:0;right:0;top:52%;bottom:0}
+.road{left:50%;top:52%;width:34vw;height:70vh;transform:translateX(-50%) perspective(480px) rotateX(74deg);transform-origin:top center}
+.dash{left:-5%;right:-5%;bottom:0;height:34%;background:linear-gradient(#1b1f27,#0b0e13 50%,#07090d);border-radius:50% 50% 0 0/26% 26% 0 0;box-shadow:0 -10px 50px rgba(0,0,0,.7)}
+.dash .led{position:absolute;left:5%;right:5%;top:22%;height:3px;border-radius:3px}
+.dash .scr{position:absolute;left:44%;top:12%;width:42%;height:62%;background:#04060a;border:6px solid #0b0d12;border-radius:12px;box-shadow:0 0 0 2px #262c38}
+.dash .scr:after{content:"";position:absolute;inset:14px 18px;background:repeating-linear-gradient(0deg,transparent 0 22px,#101624 22px 24px)}
+.pillar{position:absolute;top:0;bottom:30%;width:9%;background:linear-gradient(90deg,#0a0c11,#141820)}
+.pillar.l{left:0;transform:skewX(14deg);transform-origin:bottom left}.pillar.r{right:0;transform:skewX(-14deg);transform-origin:bottom right}
+.roof{position:absolute;left:0;right:0;top:0;height:7%;background:#0c0f15}
+.hud{left:50%;top:22%;transform:translateX(-50%);font-family:"JetBrains Mono",monospace;text-align:center}
+.hud b{font-size:9vh;line-height:1;display:block}.hud span{font-size:2vh;letter-spacing:.3em}
+.label{left:28px;top:80px;z-index:5;padding:14px 18px;border-radius:14px;background:rgba(0,0,0,.18);backdrop-filter:blur(6px)}
+.label .k{font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:.35em}
+.label h2{font-size:30px;margin-top:6px}.label p{font-size:14px;max-width:420px;margin-top:6px;opacity:.85;line-height:1.45}
+
+/* ---------- SAIN : vallée verte, matin doré ---------- */
+.good .sky{background:linear-gradient(#5fb7f0 0%,#a6dcf7 38%,#fde7b0 54%)}
+.good .sun{width:16vh;height:16vh;left:66%;top:20%;background:radial-gradient(circle,#fff8d6 0 40%,#ffe28a 60%,rgba(255,226,138,0) 72%);box-shadow:0 0 120px 40px rgba(255,236,170,.55)}
+.good .cloud{position:absolute;height:5vh;border-radius:5vh;background:rgba(255,255,255,.9);filter:blur(1px)}
+.good .hills{background:radial-gradient(ellipse 35% 100% at 20% 100%,#4caf50 98%,transparent),radial-gradient(ellipse 40% 90% at 70% 100%,#5cc15f 98%,transparent),radial-gradient(ellipse 30% 70% at 45% 100%,#78cf6a 98%,transparent)}
+.good .hills2{background:radial-gradient(ellipse 45% 100% at 10% 100%,#3d9a45 98%,transparent),radial-gradient(ellipse 50% 90% at 90% 100%,#45a84b 98%,transparent)}
+.good .ground{background:linear-gradient(#5ab552,#3f8f3d)}
+.good .road{background:repeating-linear-gradient(90deg,#f4f1e6 0 1.2%,transparent 1.2% 48.8%,#fff 48.8% 51.2%,transparent 51.2% 98.8%,#f4f1e6 98.8%),#5c636e}
+.good .flower{position:absolute;width:7px;height:7px;border-radius:50%}
+.good .tree{position:absolute;width:0;height:0;border-left:3vh solid transparent;border-right:3vh solid transparent;border-bottom:8vh solid #2e7d32}
+.good .tree:after{content:"";position:absolute;left:-.4vh;top:8vh;width:.8vh;height:2vh;background:#6d4c2f}
+.good .bird{position:absolute;width:22px;height:8px;border-top:2px solid #2c3e50;border-radius:50% 50% 0 0}
+.good .hud{color:#16a34a;text-shadow:0 0 14px rgba(255,255,255,.9)}
+.good .dash .led{background:#22c55e;box-shadow:0 0 14px 3px rgba(34,197,94,.8)}
+.good .label{color:#0f2a17;background:rgba(255,255,255,.45)}.good .label .k{color:#166534}
+
+/* ---------- MOYEN : crépuscule orange, brume ---------- */
+.mid .sky{background:linear-gradient(#2a2340 0%,#7a3f52 34%,#e08a46 52%)}
+.mid .sun{width:22vh;height:22vh;left:56%;top:33%;background:radial-gradient(circle,#ffd08a 0 35%,#ff9b4a 60%,rgba(255,120,60,0) 72%);box-shadow:0 0 140px 50px rgba(255,140,70,.45)}
+.mid .hills{background:radial-gradient(ellipse 35% 100% at 20% 100%,#4a3a3a 98%,transparent),radial-gradient(ellipse 40% 90% at 70% 100%,#5a4238 98%,transparent)}
+.mid .hills2{background:radial-gradient(ellipse 45% 100% at 10% 100%,#3a2c2c 98%,transparent),radial-gradient(ellipse 50% 90% at 90% 100%,#433130 98%,transparent)}
+.mid .ground{background:linear-gradient(#6b5434,#3d2f22)}
+.mid .road{background:repeating-linear-gradient(90deg,#c9b98f 0 1.2%,transparent 1.2% 48.8%,#e0c98a 48.8% 51.2%,transparent 51.2% 98.8%,#c9b98f 98.8%),#3a3633}
+.mid .tree{position:absolute;width:.8vh;height:9vh;background:#2a1e18}
+.mid .tree:before{content:"";position:absolute;left:-2vh;top:1vh;width:2.2vh;height:.6vh;background:#2a1e18;transform:rotate(-30deg)}
+.mid .tree:after{content:"";position:absolute;left:.6vh;top:3vh;width:2vh;height:.6vh;background:#2a1e18;transform:rotate(25deg)}
+.mid .haze{position:absolute;left:0;right:0;top:40%;height:20%;background:linear-gradient(transparent,rgba(240,150,90,.35),transparent)}
+.mid .leaf{position:absolute;width:8px;height:5px;border-radius:50%;background:#c46a2a;opacity:.8}
+.mid .hud{color:#f59e0b;text-shadow:0 0 16px rgba(245,158,11,.8)}
+.mid .dash .led{background:#f59e0b;box-shadow:0 0 14px 3px rgba(245,158,11,.8)}
+.mid .label{color:#fff3e0}.mid .label .k{color:#fbbf24}
+
+/* ---------- CRITIQUE : enfer volcanique ---------- */
+.bad .sky{background:radial-gradient(ellipse 80% 50% at 50% 60%,#ff4a1a 0%,#a3150b 30%,#3a0606 60%,#120202 100%)}
+.bad .sun{display:none}
+.bad .volcano{position:absolute;left:44%;top:20%;width:40%;height:34%;background:#140404;clip-path:polygon(0 100%,38% 12%,46% 4%,54% 4%,62% 12%,100% 100%)}
+.bad .crater{position:absolute;left:60%;top:19%;width:8%;height:3%;background:radial-gradient(ellipse,#fff1a8,#ff7a1a 40%,transparent 70%);filter:blur(2px)}
+.bad .lavaflow{position:absolute;left:62%;top:22%;width:4%;height:32%;background:linear-gradient(#ffd27a,#ff5a14 30%,#c41a0a);clip-path:polygon(40% 0,60% 0,80% 40%,60% 70%,90% 100%,30% 100%,45% 60%,25% 35%);filter:drop-shadow(0 0 12px #ff5a14)}
+.bad .smoke{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(40,20,20,.9),rgba(20,10,10,0) 70%)}
+.bad .hills{background:radial-gradient(ellipse 35% 100% at 15% 100%,#1c0505 98%,transparent),radial-gradient(ellipse 40% 90% at 85% 100%,#220606 98%,transparent)}
+.bad .hills2{display:none}
+.bad .ground{background:linear-gradient(#2a0707,#120303)}
+.bad .crack{position:absolute;height:3px;background:linear-gradient(90deg,transparent,#ff6a1a,#ffd27a,#ff6a1a,transparent);box-shadow:0 0 12px 3px rgba(255,90,20,.7);border-radius:3px}
+.bad .road{background:repeating-linear-gradient(90deg,#7a2a10 0 1.2%,transparent 1.2% 48.8%,#ff6a1a 48.8% 51.2%,transparent 51.2% 98.8%,#7a2a10 98.8%),#1a0e0c}
+.bad .ember{position:absolute;width:4px;height:4px;border-radius:50%;background:#ffb347;box-shadow:0 0 8px 2px #ff6a1a}
+.bad .heat{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 100%,rgba(255,60,20,.25),transparent 60%);mix-blend-mode:screen}
+.bad .hud{color:#ef4444;text-shadow:0 0 18px rgba(239,68,68,1)}
+.bad .dash .led{background:#ef4444;box-shadow:0 0 18px 5px rgba(239,68,68,.9)}
+.bad .label{color:#ffe4dc}.bad .label .k{color:#ff8a65}
+.bad .alert{position:absolute;inset:0;box-shadow:inset 0 0 160px 30px rgba(220,30,10,.55)}
+</style></head><body>
+<div class="scene" id="s"></div>
+<script>
+const states={
+ good:{k:'SOH > 90 % · RISQUE FAIBLE',h:'Vallée verte, matin doré',p:'Ciel bleu, soleil, collines, arbres, fleurs et oiseaux. La route est propre, la LED est verte, tout respire.',soh:'94,2',extra:`
+  <div class="cloud" style="left:12%;top:12%;width:16vh"></div><div class="cloud" style="left:20%;top:10%;width:9vh;height:6vh"></div>
+  <div class="cloud" style="left:44%;top:18%;width:12vh;opacity:.8"></div>
+  <div class="bird" style="left:32%;top:16%"></div><div class="bird" style="left:35%;top:19%;transform:scale(.7)"></div><div class="bird" style="left:72%;top:12%;transform:scale(.8)"></div>
+  <div class="tree" style="left:8%;top:42%"></div><div class="tree" style="left:14%;top:45%;transform:scale(.8)"></div><div class="tree" style="left:82%;top:43%"></div><div class="tree" style="left:90%;top:46%;transform:scale(.9)"></div><div class="tree" style="left:30%;top:47%;transform:scale(.5)"></div><div class="tree" style="left:66%;top:47%;transform:scale(.55)"></div>
+  ${Array.from({length:40},(_,i)=>`<div class="flower" style="left:${(i*37)%96}%;top:${55+(i*13)%14}%;background:${['#ffeb3b','#ff80ab','#fff','#ce93d8'][i%4]}"></div>`).join('')}`},
+ mid:{k:'SOH 80–88 % · RISQUE MODÉRÉ',h:'Crépuscule, l’été se termine',p:'Le soleil se couche, la lumière vire à l’orange, les arbres perdent leurs feuilles, une brume chaude monte. Rien de grave, mais il faut surveiller.',soh:'84,1',extra:`
+  <div class="haze"></div>
+  <div class="tree" style="left:10%;top:44%"></div><div class="tree" style="left:18%;top:46%;transform:scale(.8)"></div><div class="tree" style="left:84%;top:44%"></div><div class="tree" style="left:76%;top:47%;transform:scale(.7)"></div>
+  ${Array.from({length:14},(_,i)=>`<div class="leaf" style="left:${(i*29)%94}%;top:${18+(i*17)%40}%;transform:rotate(${i*40}deg)"></div>`).join('')}`},
+ bad:{k:'SOH < 80 % · RISQUE ÉLEVÉ',h:'L’enfer',p:'Ciel rouge sang, volcan en éruption, coulées de lave, sol fissuré qui rougeoie, braises qui volent. Vignette rouge pulsante et LED rouge : la batterie est en fin de vie.',soh:'71,3',extra:`
+  <div class="smoke" style="left:38%;top:-6%;width:30vh;height:30vh"></div><div class="smoke" style="left:52%;top:-10%;width:36vh;height:36vh"></div><div class="smoke" style="left:20%;top:4%;width:24vh;height:24vh;opacity:.7"></div>
+  <div class="volcano"></div><div class="lavaflow"></div><div class="crater"></div>
+  <div class="crack" style="left:4%;top:60%;width:22%;transform:rotate(-4deg)"></div><div class="crack" style="left:70%;top:58%;width:26%;transform:rotate(5deg)"></div><div class="crack" style="left:12%;top:66%;width:14%;transform:rotate(8deg)"></div><div class="crack" style="left:78%;top:65%;width:16%;transform:rotate(-7deg)"></div>
+  ${Array.from({length:30},(_,i)=>`<div class="ember" style="left:${(i*31)%98}%;top:${8+(i*23)%56}%;opacity:${.4+(i%5)/8}"></div>`).join('')}
+  <div class="heat"></div>`}
+};
+const st=new URLSearchParams(location.search).get('s')||'good';
+const d=states[st];
+document.getElementById('s').className='scene '+st;
+document.getElementById('s').innerHTML=`
+ <div class="sky"></div><div class="sun"></div><div class="hills"></div><div class="hills2"></div><div class="ground"></div><div class="road"></div>
+ ${d.extra}
+ <div class="roof"></div><div class="pillar l"></div><div class="pillar r"></div>
+ <div class="hud"><b>${d.soh}</b><span>SOH %</span></div>
+ <div class="dash"><div class="led"></div><div class="scr"></div></div>
+ ${st==='bad'?'<div class="alert"></div>':''}
+ <div class="label"><div class="k">F · DÉCOR SELON LA SANTÉ · ${d.k}</div><h2>${d.h}</h2><p>${d.p}</p></div>`;
+</script>
+</body></html>

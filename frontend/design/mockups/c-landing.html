@@ -1,0 +1,52 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>C · Glass Cockpit — landing</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{background:#050806;color:#cfe8d2;font-family:"IBM Plex Sans",sans-serif;overflow:hidden;position:relative}
+.scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 2px,transparent 2px 4px);pointer-events:none;z-index:5}
+.bezel{position:absolute;inset:28px;border:14px solid #15181a;border-radius:22px;background:#070b08;box-shadow:inset 0 0 0 2px #0f1411,0 0 0 2px #222;}
+.screen{position:absolute;inset:20px;background:radial-gradient(ellipse at 50% 40%,#0b140d,#050806 80%);font-family:"Share Tech Mono",monospace}
+.hdr{display:flex;justify-content:space-between;padding:14px 22px;border-bottom:1px solid #1d3a24;color:#4ade80;font-size:13px;letter-spacing:.2em}
+.grid{position:absolute;inset:60px 22px 70px;display:grid;grid-template-columns:1.3fr 1fr;gap:22px}
+.box{border:1px solid #1d3a24;padding:22px;position:relative}
+.box:before{content:attr(data-t);position:absolute;top:-9px;left:14px;background:#070b08;padding:0 8px;color:#4ade80;font-size:11px;letter-spacing:.3em}
+h1{font-family:"IBM Plex Sans",sans-serif;font-size:72px;line-height:1;font-weight:600;color:#e6ffe9;margin:26px 0 16px}
+h1 span{color:#4ade80;text-shadow:0 0 18px rgba(74,222,128,.6)}
+p{color:#86b58f;font-size:17px;max-width:540px;line-height:1.5}
+.check{margin-top:28px;font-size:14px;line-height:2;color:#86b58f}.check b{color:#4ade80;font-weight:400}
+.cta{margin-top:30px;display:inline-block;padding:14px 26px;border:1px solid #4ade80;color:#4ade80;letter-spacing:.3em;font-size:13px;box-shadow:0 0 20px rgba(74,222,128,.25),inset 0 0 20px rgba(74,222,128,.08)}
+.right{display:grid;grid-template-rows:1fr 1fr;gap:22px}
+.tape{display:flex;gap:16px;align-items:stretch;height:100%}
+.col{flex:1;border:1px solid #1d3a24;position:relative;background:repeating-linear-gradient(0deg,transparent 0 24px,#15291a 24px 25px)}
+.col i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#4ade80aa,#4ade8022);height:var(--h)}
+.col b{position:absolute;top:8px;left:0;right:0;text-align:center;font-weight:400;color:#4ade80;font-size:12px;letter-spacing:.2em}
+.col s{position:absolute;bottom:8px;left:0;right:0;text-align:center;text-decoration:none;color:#e6ffe9;font-size:20px}
+.keys{position:absolute;bottom:14px;left:22px;right:22px;display:flex;justify-content:space-between}
+.key{width:120px;padding:10px 0;text-align:center;border:1px solid #2a3a2e;background:#0c120e;color:#86b58f;font-size:11px;letter-spacing:.2em}
+.key.hot{border-color:#4ade80;color:#4ade80}
+.radar{position:relative;height:100%;background:radial-gradient(circle at 50% 50%,transparent 0 30%,#15291a 30% 31%,transparent 31% 60%,#15291a 60% 61%,transparent 61% 90%,#15291a 90% 91%,transparent 91%)}
+.radar:after{content:"";position:absolute;left:50%;top:50%;width:50%;height:50%;transform-origin:0 0;transform:rotate(-30deg);background:conic-gradient(from 0deg,rgba(74,222,128,.5),transparent 70deg)}
+.radar span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#e6ffe9;font-size:34px;text-shadow:0 0 14px #4ade80}
+</style></head><body>
+<div class="bezel"><div class="screen"><div class="scan"></div>
+ <div class="hdr"><span>D.A.T.A.S.E.T. ▸ BATTERY MANAGEMENT DISPLAY</span><span>UTC 18:42:07 · MODE SIM</span><span>PWR ■■■■■ </span></div>
+ <div class="grid">
+  <div class="box" data-t="WELCOME">
+   <div style="color:#4ade80;font-size:12px;letter-spacing:.3em">PRE-FLIGHT · CHECKLIST COMPLETE</div>
+   <h1>Glass cockpit<br>pour <span>batterie</span>.</h1>
+   <p>Un poste de pilotage façon avionique : bandes de mesure, voyants, touches de réglage autour de l'écran. Chaque capteur se règle au clavier du bezel, le modèle recalcule à la volée.</p>
+   <div class="check"><b>[✓]</b> MODÈLE HGB V1 · CHARGÉ<br><b>[✓]</b> DATASET 50 000 OBS · 4 CHIMIES<br><b>[✓]</b> SEUIL FIN DE VIE · SOH 80 %<br><b>[ ]</b> CAPTEURS · EN ATTENTE DU PILOTE</div>
+   <div class="cta">▶ PRENDRE LES COMMANDES</div>
+  </div>
+  <div class="right">
+   <div class="box" data-t="SOH · RUL · TEMP"><div class="tape">
+     <div class="col" style="--h:84%"><b>SOH</b><i></i><s>90.6</s></div>
+     <div class="col" style="--h:56%"><b>RUL</b><i></i><s>560</s></div>
+     <div class="col" style="--h:48%"><b>TEMP</b><i></i><s>22°</s></div>
+     <div class="col" style="--h:17%"><b>CYC</b><i></i><s>500</s></div></div></div>
+   <div class="box" data-t="RISK SCOPE"><div class="radar"><span>LOW</span></div></div>
+  </div>
+ </div>
+ <div class="keys"><div class="key hot">K1 ENTER</div><div class="key">K2 CHEM</div><div class="key">K3 CYCLES</div><div class="key">K4 AGE</div><div class="key">K5 TEMP</div><div class="key">K6 DOD</div><div class="key">K7 FAST</div><div class="key">K8 RESET</div></div>
+</div></div>
+</body></html>

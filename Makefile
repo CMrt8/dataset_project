@@ -4,7 +4,7 @@ export
 
 MODELS ?= soh_hgb.joblib soh_hgb.json rul_baseline.joblib
 
-.PHONY: train_soh train_rul run_api bucket upload list_models service_account docker_build docker_run artifact_repo docker_push cloud_run cloud_build deploy api_url front_service_account front_build front_run deploy_front front_url
+.PHONY: train_soh train_rul run_api bucket upload list_models service_account docker_build docker_run artifact_repo docker_push cloud_run cloud_build deploy api_url front_service_account front_build front_run deploy_front front_url web_build web_run deploy_web web_url
 
 # --- Entraînement (en local, données dans raw_data/) ---
 train_soh:
@@ -102,3 +102,25 @@ deploy_front: front_build front_run
 
 front_url:
 	@gcloud run services describe $(FRONT_SERVICE) --region=$(GCP_REGION) --project=$(GCP_PROJECT) --billing-project=$(GCP_PROJECT) --format="value(status.url)"
+
+# --- Site React (frontend/) sur Cloud Run (étape 6) ---
+# Build Vite + nginx (frontend/Dockerfile), construit par Cloud Build, servi par Cloud Run.
+# Réutilise le compte de service du Streamlit, qui n'a aucun droit : le site est statique.
+WEB_SERVICE ?= datasett-web
+WEB_IMAGE_URI = $(GCP_REGION)-docker.pkg.dev/$(GCP_PROJECT)/$(ARTIFACT_REPO)/$(WEB_SERVICE)
+
+# L'URL de l'API est figée dans le site au moment du build (variable VITE_API_URL).
+web_build:
+	gcloud builds submit frontend --config=frontend/cloudbuild.yaml \
+		--substitutions=_IMAGE_URI=$(WEB_IMAGE_URI),_VITE_API_URL=$(API_URL) \
+		--project=$(GCP_PROJECT) --billing-project=$(GCP_PROJECT) --region=$(GCP_REGION)
+
+web_run:
+	gcloud run deploy $(WEB_SERVICE) --image=$(WEB_IMAGE_URI) --region=$(GCP_REGION) --project=$(GCP_PROJECT) --billing-project=$(GCP_PROJECT) \
+		--service-account=$(FRONT_SERVICE_ACCOUNT) --port=8080 --memory=256Mi --max-instances=3 \
+		--allow-unauthenticated
+
+deploy_web: web_build web_run
+
+web_url:
+	@gcloud run services describe $(WEB_SERVICE) --region=$(GCP_REGION) --project=$(GCP_PROJECT) --billing-project=$(GCP_PROJECT) --format="value(status.url)"

@@ -1,0 +1,41 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>B · Instrument Cluster — cockpit</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{background:#0a0a0b;color:#f2efe8;font-family:Rajdhani,sans-serif;overflow:hidden;position:relative;background-image:repeating-linear-gradient(45deg,#0e0e10 0 2px,#0a0a0b 2px 6px),repeating-linear-gradient(-45deg,#0e0e10 0 2px,transparent 2px 6px)}
+.vign{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,transparent 30%,rgba(0,0,0,.85) 95%)}
+.hood{position:absolute;left:-10%;right:-10%;top:-30%;height:60%;border-radius:50%;background:#070708;box-shadow:0 30px 60px rgba(0,0,0,.9)}
+.cluster{position:absolute;top:12%;left:50%;transform:translateX(-50%);width:1240px;height:430px;background:linear-gradient(#141416,#0c0c0e);border-radius:220px;box-shadow:0 0 0 6px #1b1b1e,0 0 0 8px #2a2a2e,0 40px 80px rgba(0,0,0,.9);display:flex;align-items:center;justify-content:space-around;padding:0 40px}
+.dial{position:relative;border-radius:50%;background:radial-gradient(circle,#121214 0 64%,#1b1b1e 65% 68%,#0c0c0e 69%);box-shadow:0 0 0 8px #151517,0 0 0 10px #2a2a2e,inset 0 0 50px #000}
+.dial.s{width:300px;height:300px}.dial.b{width:400px;height:400px}
+.dial svg{position:absolute;inset:0}
+.lbl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Orbitron,monospace;padding-top:70px}
+.lbl .v{font-size:46px;font-weight:700;color:#ffb347;text-shadow:0 0 20px rgba(255,160,40,.5)}.dial.b .lbl .v{font-size:64px}
+.lbl .l{font-size:10px;letter-spacing:.4em;color:#8a8278;margin-top:4px}
+.lamps{position:absolute;top:calc(12% + 450px);left:50%;transform:translateX(-50%);display:flex;gap:18px;font-family:Orbitron,monospace;font-size:10px;letter-spacing:.2em}
+.lamp{padding:10px 14px;border-radius:8px;background:#121214;border:1px solid #2a2a2e;color:#5c564f;display:flex;gap:8px;align-items:center}.lamp i{width:9px;height:9px;border-radius:50%;background:#2a2a2e}
+.lamp.on{color:#39d353;border-color:#39d35366}.lamp.on i{background:#39d353;box-shadow:0 0 10px #39d353}
+.lamp.warn{color:#ffb347;border-color:#ffb34766}.lamp.warn i{background:#ffb347;box-shadow:0 0 10px #ffb347}
+.console{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:1100px;height:210px;background:linear-gradient(#17171a,#0d0d0f);border-radius:40px 40px 0 0;box-shadow:0 0 0 4px #1b1b1e,0 0 0 6px #2a2a2e;display:flex;align-items:center;justify-content:space-around;padding:0 50px}
+.rocker{text-align:center;font-family:Orbitron,monospace;font-size:10px;letter-spacing:.2em;color:#8a8278}
+.rk{width:150px;height:38px;margin:0 auto 10px;background:#1b1b1e;border-radius:8px;position:relative;box-shadow:inset 0 2px 6px #000,0 0 0 2px #2a2a2e;overflow:hidden}
+.rk:after{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:var(--w,40%);border-radius:5px;background:linear-gradient(90deg,#8c5a1d,#ffb347);box-shadow:0 0 12px rgba(255,179,71,.5)}
+.rocker b{display:block;color:#f2efe8;font-size:16px;margin-top:4px;font-family:Rajdhani}
+.sel{display:flex;gap:6px;justify-content:center;margin-bottom:10px}.sel span{padding:8px 12px;border-radius:6px;background:#1b1b1e;box-shadow:0 0 0 2px #2a2a2e;color:#8a8278;font-family:Orbitron;font-size:11px}.sel .on{background:#3a2a10;color:#ffb347;box-shadow:0 0 0 2px #ffb347}
+.brand{position:absolute;top:26px;left:50%;transform:translateX(-50%);font-family:Orbitron,monospace;font-size:11px;letter-spacing:.6em;color:#5c564f}
+</style></head><body>
+<div class="hood"></div><div class="vign"></div><div class="brand">D.A.T.A.S.E.T. · COCKPIT</div>
+<div class="cluster">
+ <div class="dial s"><svg viewBox="0 0 300 300"><path d="M55 230 A 125 125 0 1 1 245 230" fill="none" stroke="#232326" stroke-width="14" stroke-linecap="round"/><path d="M55 230 A 125 125 0 1 1 245 230" fill="none" stroke="#ffb347" stroke-width="14" stroke-linecap="round" stroke-dasharray="190 900"/><line x1="150" y1="150" x2="70" y2="110" stroke="#ff5a3c" stroke-width="4" stroke-linecap="round"/><circle cx="150" cy="150" r="10" fill="#1b1b1e" stroke="#3a3a40" stroke-width="3"/></svg><div class="lbl"><div class="v">560</div><div class="l">RUL · CYCLES</div></div></div>
+ <div class="dial b"><svg viewBox="0 0 400 400"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#ff5a3c"/><stop offset=".5" stop-color="#ffb347"/><stop offset="1" stop-color="#39d353"/></linearGradient></defs><path d="M70 310 A 170 170 0 1 1 330 310" fill="none" stroke="#232326" stroke-width="18" stroke-linecap="round"/><path d="M70 310 A 170 170 0 1 1 330 310" fill="none" stroke="url(#g)" stroke-width="18" stroke-linecap="round" stroke-dasharray="700 900" stroke-dashoffset="60"/><g font-family="Orbitron" font-size="12" fill="#8a8278" text-anchor="middle"><text x="85" y="330">55</text><text x="200" y="40">80</text><text x="318" y="330">100</text></g><line x1="200" y1="200" x2="300" y2="85" stroke="#ff5a3c" stroke-width="5" stroke-linecap="round" style="filter:drop-shadow(0 0 8px #ff5a3c)"/><circle cx="200" cy="200" r="14" fill="#1b1b1e" stroke="#3a3a40" stroke-width="4"/></svg><div class="lbl"><div class="v">90.6</div><div class="l">STATE OF HEALTH %</div></div></div>
+ <div class="dial s"><svg viewBox="0 0 300 300"><path d="M55 230 A 125 125 0 1 1 245 230" fill="none" stroke="#232326" stroke-width="14" stroke-linecap="round"/><path d="M55 230 A 125 125 0 1 1 245 230" fill="none" stroke="#39d353" stroke-width="14" stroke-linecap="round" stroke-dasharray="260 900"/><line x1="150" y1="150" x2="150" y2="40" stroke="#ff5a3c" stroke-width="4" stroke-linecap="round"/><circle cx="150" cy="150" r="10" fill="#1b1b1e" stroke="#3a3a40" stroke-width="3"/></svg><div class="lbl"><div class="v">22°</div><div class="l">TEMP · AMBIANTE</div></div></div>
+</div>
+<div class="lamps"><div class="lamp on"><i></i>SOH OK</div><div class="lamp"><i></i>END OF LIFE</div><div class="lamp warn"><i></i>FAST CHARGE 30%</div><div class="lamp"><i></i>HIGH TEMP</div><div class="lamp"><i></i>DEEP DISCHARGE</div><div class="lamp on"><i></i>MODEL HGB v1</div></div>
+<div class="console">
+ <div class="rocker"><div class="sel"><span>LFP</span><span class="on">NMC</span><span>NCA</span><span>LMO</span></div>CHIMIE</div>
+ <div class="rocker"><div class="rk" style="--w:17%"></div>CYCLES<b>500</b></div>
+ <div class="rocker"><div class="rk" style="--w:32%"></div>ÂGE<b>700 j</b></div>
+ <div class="rocker"><div class="rk" style="--w:60%"></div>DÉCHARGE<b>65 %</b></div>
+ <div class="rocker"><div class="rk" style="--w:30%"></div>CHARGE RAPIDE<b>30 %</b></div>
+</div>
+</body></html>

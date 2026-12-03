@@ -1,0 +1,43 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>D · Minimal EV — landing</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{background:#000;color:#fff;font-family:Inter,sans-serif;overflow:hidden;position:relative}
+.nav{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:28px 56px;font-size:13px;color:#9a9a9a;letter-spacing:.08em}
+.nav b{color:#fff;font-weight:600;letter-spacing:.3em;font-size:12px}
+.hero{position:absolute;left:56px;top:150px;max-width:720px}
+h1{font-size:96px;font-weight:300;line-height:1;letter-spacing:-.03em}
+h1 b{font-weight:600}
+p{margin-top:24px;font-size:19px;color:#9a9a9a;max-width:520px;line-height:1.5;font-weight:300}
+.cta{margin-top:40px;display:flex;gap:14px;align-items:center}
+.pill{padding:14px 28px;border-radius:4px;background:#fff;color:#000;font-weight:600;font-size:14px}
+.link{color:#fff;font-size:14px;border-bottom:1px solid #444;padding-bottom:3px}
+.car{position:absolute;right:-40px;bottom:60px;width:980px}
+.floor{position:absolute;left:0;right:0;bottom:60px;height:1px;background:linear-gradient(90deg,transparent,#333,transparent)}
+.glow{position:absolute;right:140px;bottom:95px;width:620px;height:30px;border-radius:50%;background:radial-gradient(ellipse,rgba(34,197,94,.55),transparent 70%);filter:blur(8px)}
+.stats{position:absolute;left:56px;bottom:56px;display:flex;gap:56px}
+.st .v{font-size:34px;font-weight:300;letter-spacing:-.02em}.st .l{font-size:12px;color:#777;margin-top:4px;letter-spacing:.05em}
+.st .v i{font-style:normal;display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-left:8px;vertical-align:middle;box-shadow:0 0 12px #22c55e}
+</style></head><body>
+<div class="nav"><b>D.A.T.A.S.E.T.</b><span>Modèle&nbsp;&nbsp;&nbsp;&nbsp;Dataset&nbsp;&nbsp;&nbsp;&nbsp;Équipe</span><span>Simulation locale</span></div>
+<div class="hero">
+ <h1>Battery<br><b>Health.</b></h1>
+ <p>Prédire l'état de santé, la durée de vie restante et le risque de panne d'une batterie de véhicule électrique. Depuis le siège conducteur.</p>
+ <div class="cta"><div class="pill">Prendre le volant</div><div class="link">Comment ça marche</div></div>
+</div>
+<div class="floor"></div><div class="glow"></div>
+<svg class="car" viewBox="0 0 980 300">
+ <defs><linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a2a"/><stop offset="1" stop-color="#0d0d0d"/></linearGradient></defs>
+ <path d="M60 215 C 80 160, 170 150, 260 128 C 330 90, 420 70, 540 72 C 640 74, 720 100, 790 135 C 860 150, 920 160, 930 200 L 930 225 C 930 236, 920 240, 910 240 L 80 240 C 66 240, 60 232, 60 215 Z" fill="url(#body)" stroke="#444" stroke-width="1.5"/>
+ <path d="M280 132 C 340 100, 420 86, 530 88 C 620 90, 690 112, 740 138 Z" fill="#0a1a12" stroke="#3a3a3a"/>
+ <line x1="520" y1="88" x2="520" y2="138" stroke="#3a3a3a"/>
+ <rect x="150" y="196" width="700" height="18" rx="4" fill="#0e1a12" stroke="#22c55e" stroke-opacity=".8"/>
+ <g fill="#22c55e" opacity=".9">
+  <rect x="160" y="200" width="36" height="10" rx="2"/><rect x="202" y="200" width="36" height="10" rx="2"/><rect x="244" y="200" width="36" height="10" rx="2"/><rect x="286" y="200" width="36" height="10" rx="2"/><rect x="328" y="200" width="36" height="10" rx="2"/><rect x="370" y="200" width="36" height="10" rx="2"/><rect x="412" y="200" width="36" height="10" rx="2"/><rect x="454" y="200" width="36" height="10" rx="2"/><rect x="496" y="200" width="36" height="10" rx="2"/><rect x="538" y="200" width="36" height="10" rx="2"/><rect x="580" y="200" width="36" height="10" rx="2"/><rect x="622" y="200" width="36" height="10" rx="2"/><rect x="664" y="200" width="36" height="10" rx="2"/><rect x="706" y="200" width="36" height="10" rx="2" fill="#f59e0b"/><rect x="748" y="200" width="36" height="10" rx="2" fill="#f59e0b"/><rect x="790" y="200" width="36" height="10" rx="2" fill="#f59e0b"/>
+ </g>
+ <circle cx="240" cy="238" r="46" fill="#0a0a0a" stroke="#555" stroke-width="3"/><circle cx="240" cy="238" r="22" fill="#1a1a1a" stroke="#666"/>
+ <circle cx="760" cy="238" r="46" fill="#0a0a0a" stroke="#555" stroke-width="3"/><circle cx="760" cy="238" r="22" fill="#1a1a1a" stroke="#666"/>
+ <line x1="860" y1="170" x2="905" y2="170" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+</svg>
+<div class="stats"><div class="st"><div class="v">90,6 %<i></i></div><div class="l">État de santé</div></div><div class="st"><div class="v">560</div><div class="l">Cycles restants</div></div><div class="st"><div class="v">Faible</div><div class="l">Risque de panne</div></div></div>
+</body></html>

@@ -1,0 +1,10 @@
+# Build de l'image du site par Cloud Build (make web_build).
+# _IMAGE_URI et _VITE_API_URL sont fournis par le Makefile.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "${_IMAGE_URI}", "--build-arg", "VITE_API_URL=${_VITE_API_URL}", "."]
+images:
+  - "${_IMAGE_URI}"
+substitutions:
+  _IMAGE_URI: ""
+  _VITE_API_URL: ""

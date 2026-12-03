@@ -73,12 +73,6 @@ def train_rul_model():
         df[col] = (df.groupby("battery_id")[col].transform(fill_group))
 
     # -----------------------
-    # GROUPS (per battery_id)
-    # -----------------------
-
-    groups = df["battery_id"]
-
-    # -----------------------
     # REMOVE UNUSED COLUMNS
     # -----------------------
 

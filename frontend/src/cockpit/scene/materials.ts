@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { makeBrushedMetal } from '../textures/painters'
+import { makeBrushedMetal, makeFabricBump, makeStitch } from '../textures/painters'
 
 /**
  * Textures photo de l'habitacle (Poly Haven, CC0), 512 px :
@@ -38,9 +38,9 @@ function createCabinMaterials() {
 
   const softTouch = new THREE.MeshPhysicalMaterial({
     ...leatherFine,
-    color: '#34322f', // planche gainée de cuir sombre
+    color: '#3d3a36', // planche gainée de cuir sombre
     roughness: 1,
-    normalScale: new THREE.Vector2(0.5, 0.5),
+    normalScale: new THREE.Vector2(0.9, 0.9),
     sheen: 0.2,
     sheenRoughness: 0.8,
     sheenColor: new THREE.Color('#2a2622'),
@@ -113,6 +113,28 @@ function createCabinMaterials() {
     envMapIntensity: 0.5,
   })
   const headliner = new THREE.MeshStandardMaterial({ color: '#24262c', roughness: 1, metalness: 0 })
+  // Textile gris du pavillon, des montants et des hauts de porte : comme dans une vraie voiture, ces
+  // pièces sont habillées de tissu clair, ce qui donne du volume à la cabine (elles étaient noires).
+  const weave = makeFabricBump()
+  weave.repeat.set(48, 48)
+  const fabric = new THREE.MeshStandardMaterial({
+    color: '#3f4146',
+    roughness: 1,
+    metalness: 0,
+    bumpMap: weave,
+    bumpScale: 0.6,
+    envMapIntensity: 0.5,
+  })
+  // Surpiqûres de la planche de bord et de la casquette.
+  const stitchMap = makeStitch()
+  const stitch = new THREE.MeshStandardMaterial({
+    map: stitchMap,
+    transparent: true,
+    alphaTest: 0.4,
+    roughness: 0.9,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+  })
   // Vitres sans vernis et un peu moins lisses : le reflet du soleil sur le pare-brise, très
   // surexposé, faisait une tache jaune au bloom qui suivait le soleil (donc le SOH).
   const glass = new THREE.MeshPhysicalMaterial({
@@ -146,5 +168,5 @@ function createCabinMaterials() {
     envMapIntensity: 0.6,
     depthWrite: false,
   })
-  return { softTouch, lowerDash, pianoBlack, bezel, aluminium, leather, wheelLeather, walnut, headliner, glass, mirror, screenGlass, paint }
+  return { fabric, stitch, softTouch, lowerDash, pianoBlack, bezel, aluminium, leather, wheelLeather, walnut, headliner, glass, mirror, screenGlass, paint }
 }

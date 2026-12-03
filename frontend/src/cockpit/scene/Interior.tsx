@@ -117,6 +117,11 @@ export function Interior() {
       <mesh position={[0, 0.955, -1.2]} material={m.softTouch} castShadow>
         <boxGeometry args={[2.3, 0.07, 0.12]} />
       </mesh>
+      {/* Double surpiqûre le long de l'arête de la planche et sur la casquette du combiné */}
+      {[-0.735, -0.752].map((z) => (
+        <Stitch key={z} length={2.1} position={[0, 0.9208, z]} />
+      ))}
+      <Stitch length={0.62} position={[-0.37, 1.2434, -0.94]} />
       {/* Liseré aluminium brossé */}
       <mesh material={m.aluminium}>
         <tubeGeometry args={[trimCurve, 48, 0.008, 10, false]} />
@@ -141,9 +146,9 @@ export function Interior() {
       {/* Casquette du combiné et socle qui le relie à la planche. Le socle reste derrière
           l'écran (face avant à z −1,02, écran à −0,98) : il ne masque plus le combiné. */}
       <group position={[-0.37, 1.14, -0.98]}>
-        <RoundedBox args={[0.5, 0.2, 0.2]} radius={0.03} position={[0, -0.16, -0.14]} material={m.lowerDash} />
-        <RoundedBox args={[0.52, 0.035, 0.26]} radius={0.015} position={[0, 0.085, -0.07]} material={m.softTouch} castShadow />
-        <RoundedBox args={[0.5, 0.2, 0.12]} radius={0.02} position={[0, -0.04, -0.08]} material={m.lowerDash} />
+        <RoundedBox args={[0.64, 0.2, 0.2]} radius={0.03} position={[0, -0.16, -0.14]} material={m.lowerDash} />
+        <RoundedBox args={[0.67, 0.035, 0.26]} radius={0.015} position={[0, 0.085, -0.07]} material={m.softTouch} castShadow />
+        <RoundedBox args={[0.64, 0.2, 0.12]} radius={0.02} position={[0, -0.04, -0.08]} material={m.lowerDash} />
       </group>
 
       <SteeringWheel />
@@ -164,15 +169,15 @@ export function Interior() {
       </mesh>
       {/* Montants A */}
       {pillars.map((p, i) => (
-        <mesh key={i} position={p.pos} quaternion={p.quat} material={m.lowerDash} castShadow>
+        <mesh key={i} position={p.pos} quaternion={p.quat} material={m.fabric} castShadow>
           <capsuleGeometry args={[0.045, p.len - 0.09, 6, 12]} />
         </mesh>
       ))}
       {/* Pavillon et traverse */}
-      <mesh position={[0, 1.7, -0.5]} material={m.headliner} castShadow>
+      <mesh position={[0, 1.7, -0.5]} material={m.fabric} castShadow>
         <boxGeometry args={[2.3, 0.06, 2.6]} />
       </mesh>
-      <mesh position={[0, 1.66, -1.7]} rotation-x={0.55} material={m.lowerDash} castShadow>
+      <mesh position={[0, 1.66, -1.7]} rotation-x={0.55} material={m.fabric} castShadow>
         <boxGeometry args={[2.3, 0.1, 0.16]} />
       </mesh>
       {/* Rétroviseur */}
@@ -199,7 +204,7 @@ export function Interior() {
           <mesh position={[s * 1.16, 1.36, -0.35]} rotation-y={Math.PI / 2} material={m.glass} renderOrder={10}>
             <planeGeometry args={[1.5, 0.62]} />
           </mesh>
-          <mesh position={[s * 1.16, 1.62, -0.35]} material={m.lowerDash} castShadow>
+          <mesh position={[s * 1.16, 1.62, -0.35]} material={m.fabric} castShadow>
             <boxGeometry args={[0.08, 0.1, 1.9]} />
           </mesh>
           {/* LED de porte */}
@@ -237,6 +242,22 @@ export function Interior() {
 }
 
 /** Matériau émissif qui suit la couleur LED du runtime. */
+/** Ligne de couture posée à plat : un point tous les 9 mm. */
+function Stitch({ length, position }: { length: number; position: [number, number, number] }) {
+  const m = useCabinMaterials()
+  const material = useMemo(() => {
+    const mat = m.stitch.clone()
+    mat.map = m.stitch.map!.clone()
+    mat.map.repeat.set(Math.round(length / 0.009), 1)
+    return mat
+  }, [m, length])
+  return (
+    <mesh position={position} rotation-x={-Math.PI / 2} material={material}>
+      <planeGeometry args={[length, 0.0035]} />
+    </mesh>
+  )
+}
+
 function LedMaterial() {
   const rt = useRuntime()
   const ref = useRef<THREE.MeshStandardMaterial>(null)

@@ -1,5 +1,5 @@
 import { createContext, useContext, type MutableRefObject } from 'react'
-import type { CurvePoint, PredictionResponse } from '../api/types'
+import type { PredictionResponse } from '../api/types'
 
 export type Phase = 'parked' | 'starting' | 'driving'
 
@@ -13,17 +13,19 @@ export interface Runtime {
   /** Vitesse simulée en km/h. */
   speed: number
   prediction: PredictionResponse | null
-  chemistry: string
-  packKwh: number
-  tempC: number
   /** Couleur LED d'ambiance (hex). */
   ledColor: string
   /** Paysage courant, lissé : 0 paradis, 0.5 crépuscule, 1 enfer (voir world.ts). */
   world: number
-  /** Courbe de dégradation projetée, affichée sur l'écran central. */
-  curve: CurvePoint[]
   /** Vrai quand la souris est sur l'écran central : le regard ne suit plus la souris. */
   lookLocked: boolean
+  /** Titre de l'écran de gauche : la voiture choisie, ex. « Citadine · 2021 · 110 000 km ». */
+  carLabel: string
+  /** Bulle d'explication de la durée de vie, ouverte au survol du « i ». */
+  info: boolean
+  /** Vrai quand le conducteur se penche vers l'écran de droite (clic sur l'écran). */
+  focus: boolean
+  mode: 'mock' | 'api'
 }
 
 export const RuntimeContext = createContext<MutableRefObject<Runtime> | null>(null)

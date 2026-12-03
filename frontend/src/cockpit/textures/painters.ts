@@ -1,6 +1,6 @@
 /**
- * Textures dessinées en Canvas 2D pour les écrans du cockpit
- * (combiné d'instruments, HUD pare-brise) et pour la route.
+ * Textures dessinées en Canvas 2D pour l'écran de gauche du cockpit
+ * (lecture de la prédiction) et pour la route.
  */
 import * as THREE from 'three'
 import type { FailureRisk, PredictionResponse } from '../../api/types'
@@ -12,14 +12,13 @@ const SANS = '"Space Grotesk", system-ui, sans-serif'
 
 export interface ScreenState {
   prediction: PredictionResponse | null
-  chemistry: string
-  packKwh: number
-  tempC: number
+  /** Voiture lue, ex. « Citadine · 2021 · 110 000 km ». */
+  carLabel: string
+  mode: 'mock' | 'api'
+  /** Bulle d'explication ouverte. */
+  info: boolean
   /** 0 = éteint, 1 = allumé (animation de boot). */
   power: number
-  /** km/h simulés, pour l'animation. */
-  speed: number
-  time: number
 }
 
 export function makeCanvasTexture(w: number, h: number): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; texture: THREE.CanvasTexture } {
@@ -50,12 +49,48 @@ function arc(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, a0:
   ctx.restore()
 }
 
-/** Combiné d'instruments (écran derrière le volant), 1024 × 400. */
+/** Taille du canvas de l'écran de gauche (même proportion que l'écran : 60 × 26 cm). */
+export const CLUSTER_W = 1200
+export const CLUSTER_H = 520
+/** Zone sensible de la bulle d'explication : la valeur « cycles de charge » et son « i ». */
+export const CLUSTER_INFO = { x0: 322, y0: 174, x1: 880, y1: 324 }
+const BLOCKS_DY = 24
+
+const INFO_TEXT = 'Nombre de cycles de charge avant que la santé de la batterie passe sous 80 %.'
+
+function rounded(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath()
+  ctx.moveTo(x + r, y)
+  ctx.arcTo(x + w, y, x + w, y + h, r)
+  ctx.arcTo(x + w, y + h, x, y + h, r)
+  ctx.arcTo(x, y + h, x, y, r)
+  ctx.arcTo(x, y, x + w, y, r)
+  ctx.closePath()
+}
+
+/** Écrit un texte sur plusieurs lignes ; renvoie l'ordonnée de la dernière ligne. */
+function wrapText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxW: number, lineH: number): number {
+  let line = ''
+  for (const word of text.split(' ')) {
+    const next = line ? `${line} ${word}` : word
+    if (line && ctx.measureText(next).width > maxW) {
+      ctx.fillText(line, x, y)
+      line = word
+      y += lineH
+    } else line = next
+  }
+  if (line) ctx.fillText(line, x, y)
+  return y
+}
+
+/**
+ * Écran de gauche, derrière le volant : lecture seule. Trois valeurs et rien d'autre —
+ * risque de casse, durée de vie restante, santé. Les réglages sont sur l'écran de droite.
+ */
 export function paintCluster(ctx: CanvasRenderingContext2D, s: ScreenState) {
-  const W = ctx.canvas.width
-  const H = ctx.canvas.height
+  const W = CLUSTER_W
+  const H = CLUSTER_H
   ctx.clearRect(0, 0, W, H)
-  // Fond écran : noir profond avec léger dégradé.
   const bg = ctx.createLinearGradient(0, 0, 0, H)
   bg.addColorStop(0, '#05070b')
   bg.addColorStop(1, '#020305')
@@ -65,198 +100,146 @@ export function paintCluster(ctx: CanvasRenderingContext2D, s: ScreenState) {
 
   ctx.save()
   ctx.globalAlpha = Math.min(1, s.power)
-
   const p = s.prediction
-  const soh = p?.soh_pct ?? 100
-  // null = modèle de risque pas encore déployé : affiché « bientôt disponible ».
-  const risk: FailureRisk | null = p?.failure_risk ?? null
-  const color = sohColor(soh)
-  const cx = W / 2
-  const cy = H / 2 + 14
-  const R = 150
 
-  // Jauge SOH centrale, 240°.
+  // En-tête : la voiture lue, et l'origine des chiffres.
+  ctx.textAlign = 'left'
+  ctx.fillStyle = '#c3cbd9'
+  ctx.font = `600 28px ${SANS}`
+  ctx.fillText(s.carLabel, 48, 56)
+  ctx.textAlign = 'right'
+  ctx.font = `500 18px ${MONO}`
+  ctx.fillStyle = s.mode === 'api' ? '#22c55e' : '#a78bfa'
+  ctx.fillText(s.mode === 'api' ? '● API' : '● SIMULATION', W - 48, 54)
+  ctx.strokeStyle = '#141b2a'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(48, 86)
+  ctx.lineTo(W - 48, 86)
+  ctx.stroke()
+
+  // Les trois blocs sont centrés dans la hauteur restante (la bulle s'ouvre en dessous).
+  ctx.translate(0, BLOCKS_DY)
+
+  const heading = (text: string, x: number) => {
+    ctx.textAlign = 'left'
+    ctx.fillStyle = '#6b7891'
+    ctx.font = `500 18px ${MONO}`
+    ctx.fillText(text, x, 142)
+  }
+
+  // ---------- Risque de casse ; null = modèle pas encore déployé. ----------
+  const risk: FailureRisk | null = p?.failure_risk ?? null
+  const meta = riskMeta(risk)
+  heading('RISQUE DE CASSE', 48)
+  rounded(ctx, 48, 172, 240, 88, 44)
+  ctx.fillStyle = `${meta.color}22`
+  ctx.fill()
+  ctx.strokeStyle = `${meta.color}aa`
+  ctx.lineWidth = 2.5
+  if (!risk) ctx.setLineDash([8, 7])
+  ctx.stroke()
+  ctx.setLineDash([])
+  ctx.textAlign = 'center'
+  ctx.fillStyle = meta.color
+  let size = 34
+  do ctx.font = `600 ${size}px ${SANS}`
+  while (ctx.measureText(meta.label).width > 204 && --size > 18)
+  ctx.fillText(meta.label, 168, 172 + 44 + size * 0.35)
+  ctx.textAlign = 'left'
+  ctx.fillStyle = '#6b7891'
+  ctx.font = `400 20px ${SANS}`
+  wrapText(ctx, meta.hint, 48, 304, 240, 27)
+
+  // ---------- Durée de vie restante : « 953 cycles de charge », sur une ligne. ----------
+  const x2 = 334
+  heading('DURÉE DE VIE RESTANTE', x2)
+  const rul = p?.rul_cycles == null ? '—' : fmtInt.format(Math.round(p.rul_cycles * s.power))
+  const unit = 'cycles de charge'
+  ctx.font = `500 30px ${SANS}`
+  const unitW = ctx.measureText(unit).width
+  size = 100
+  do ctx.font = `600 ${size}px ${MONO}`
+  while (ctx.measureText(rul).width + 18 + unitW > 480 && (size -= 4) > 64)
+  const rulW = ctx.measureText(rul).width
+  ctx.fillStyle = '#eef2f8'
+  ctx.fillText(rul, x2, 262)
+  ctx.fillStyle = '#c3cbd9'
+  ctx.font = `500 30px ${SANS}`
+  ctx.fillText(unit, x2 + rulW + 18, 262)
+  // Le « i » : la bulle s'ouvre au survol.
+  const ix = 848
+  const iy = 240
+  ctx.beginPath()
+  ctx.arc(ix, iy, 19, 0, Math.PI * 2)
+  ctx.fillStyle = s.info ? '#1b2740' : '#0a0f19'
+  ctx.fill()
+  ctx.lineWidth = 2
+  ctx.strokeStyle = s.info ? '#8fb4ff' : '#3a475f'
+  ctx.stroke()
+  ctx.textAlign = 'center'
+  ctx.fillStyle = s.info ? '#dbe6ff' : '#8d9bb3'
+  ctx.font = `italic 600 24px Georgia, serif`
+  ctx.fillText('i', ix, iy + 8)
+  if (s.info) {
+    const bx = x2
+    const by = 300
+    const bw = 548
+    rounded(ctx, bx, by, bw, 108, 16)
+    ctx.fillStyle = '#0e1523'
+    ctx.fill()
+    ctx.strokeStyle = '#2b3a58'
+    ctx.lineWidth = 2
+    ctx.stroke()
+    // Pointe vers le « i ».
+    ctx.beginPath()
+    ctx.moveTo(ix - 12, by + 1)
+    ctx.lineTo(ix, by - 13)
+    ctx.lineTo(ix + 12, by + 1)
+    ctx.closePath()
+    ctx.fillStyle = '#0e1523'
+    ctx.fill()
+    ctx.beginPath()
+    ctx.moveTo(ix - 12, by)
+    ctx.lineTo(ix, by - 13)
+    ctx.lineTo(ix + 12, by)
+    ctx.stroke()
+    ctx.textAlign = 'left'
+    ctx.fillStyle = '#dbe2ec'
+    ctx.font = `400 23px ${SANS}`
+    wrapText(ctx, INFO_TEXT, bx + 24, by + 44, bw - 48, 32)
+  }
+
+  // ---------- Santé : anneau 240°, le chiffre au centre avec de l'air autour. ----------
+  const soh = p?.soh_pct ?? 100
+  const color = sohColor(soh)
+  const cx = 1040
+  const cy = 262
+  const R = 124
   const a0 = Math.PI * 0.75
   const a1 = Math.PI * 2.25
-  arc(ctx, cx, cy, R, a0, a1, 14, '#141a26')
+  arc(ctx, cx, cy, R, a0, a1, 16, '#141a26')
   const frac = Math.max(0, Math.min(1, (soh - SOH_MIN) / (SOH_MAX - SOH_MIN))) * s.power
-  arc(ctx, cx, cy, R, a0, a0 + (a1 - a0) * frac, 14, color, 18)
-  // Repère fin de vie.
+  arc(ctx, cx, cy, R, a0, a0 + (a1 - a0) * frac, 16, color, 18)
+  // Repère du seuil de fin de vie (80 %).
   const eolA = a0 + (a1 - a0) * ((EOL_SOH_PCT - SOH_MIN) / (SOH_MAX - SOH_MIN))
-  ctx.save()
   ctx.strokeStyle = '#ef4444'
   ctx.lineWidth = 4
   ctx.beginPath()
-  ctx.moveTo(cx + Math.cos(eolA) * (R - 16), cy + Math.sin(eolA) * (R - 16))
-  ctx.lineTo(cx + Math.cos(eolA) * (R + 16), cy + Math.sin(eolA) * (R + 16))
+  ctx.moveTo(cx + Math.cos(eolA) * (R - 15), cy + Math.sin(eolA) * (R - 15))
+  ctx.lineTo(cx + Math.cos(eolA) * (R + 15), cy + Math.sin(eolA) * (R + 15))
   ctx.stroke()
-  ctx.restore()
-  // Graduations.
-  ctx.save()
-  ctx.strokeStyle = '#2a3447'
-  ctx.lineWidth = 2
-  for (let i = 0; i <= 9; i++) {
-    const a = a0 + ((a1 - a0) * i) / 9
-    ctx.beginPath()
-    ctx.moveTo(cx + Math.cos(a) * (R - 24), cy + Math.sin(a) * (R - 24))
-    ctx.lineTo(cx + Math.cos(a) * (R - 32), cy + Math.sin(a) * (R - 32))
-    ctx.stroke()
-  }
-  ctx.restore()
-
+  const sohText = p?.soh_pct == null ? '—' : fmtDec.format(soh * s.power + SOH_MIN * (1 - s.power))
   ctx.textAlign = 'center'
   ctx.fillStyle = '#eef2f8'
-  ctx.font = `600 84px ${MONO}`
-  ctx.fillText(fmtDec.format(soh * s.power + SOH_MIN * (1 - s.power)), cx, cy + 22)
+  // Au moins 34 px entre le chiffre et l'anneau, quel que soit le nombre de chiffres.
+  size = 62
+  do ctx.font = `600 ${size}px ${MONO}`
+  while (ctx.measureText(sohText).width > 2 * (R - 8 - 34) && (size -= 2) > 40)
+  ctx.fillText(sohText, cx, cy + size * 0.34)
+  ctx.fillStyle = '#7c8aa5'
   ctx.font = `500 20px ${MONO}`
-  ctx.fillStyle = '#7c8aa5'
-  ctx.fillText('SOH  %', cx, cy + 58)
-  ctx.font = `500 15px ${SANS}`
-  ctx.fillStyle = '#56637c'
-  ctx.fillText('ÉTAT DE SANTÉ', cx, cy + 118)
-
-  // Gauche : RUL.
-  const lx = 190
-  ctx.textAlign = 'left'
-  ctx.fillStyle = '#56637c'
-  ctx.font = `500 16px ${SANS}`
-  ctx.fillText('DURÉE DE VIE RESTANTE', 70, 92)
-  ctx.fillStyle = '#eef2f8'
-  ctx.font = `600 64px ${MONO}`
-  ctx.fillText(p?.rul_cycles == null ? '—' : fmtInt.format(Math.round(p.rul_cycles * s.power)), 70, 160)
-  ctx.fillStyle = '#7c8aa5'
-  ctx.font = `500 18px ${MONO}`
-  ctx.fillText('cycles', 70, 190)
-  // Barre RUL.
-  const rulFrac = Math.min(1, (p?.rul_cycles ?? 0) / 1500)
-  ctx.fillStyle = '#141a26'
-  ctx.fillRect(70, 212, 240, 8)
-  ctx.fillStyle = color
-  ctx.fillRect(70, 212, 240 * rulFrac * s.power, 8)
-  void lx
-
-  // Risque (gauche bas).
-  const meta = riskMeta(risk)
-  ctx.fillStyle = meta.color
-  ctx.beginPath()
-  ctx.arc(80, 272, 7, 0, Math.PI * 2)
-  if (risk) ctx.fill()
-  else {
-    ctx.lineWidth = 2
-    ctx.strokeStyle = meta.color
-    ctx.stroke()
-  }
-  if (risk === 'High') {
-    ctx.save()
-    ctx.globalAlpha *= 0.5 + 0.5 * Math.sin(s.time * 6)
-    ctx.shadowBlur = 18
-    ctx.shadowColor = meta.color
-    ctx.beginPath()
-    ctx.arc(80, 272, 9, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.restore()
-  }
-  ctx.fillStyle = '#eef2f8'
-  ctx.font = `600 20px ${SANS}`
-  ctx.fillText(risk ? meta.label.toUpperCase() : `RISQUE DE CASSE · ${meta.label.toUpperCase()}`, 98, 279)
-  ctx.fillStyle = '#56637c'
-  ctx.font = `400 15px ${SANS}`
-  ctx.fillText(risk ? meta.hint : 'Modèle en cours de déploiement.', 70, 306)
-
-  // Droite : batterie, chimie, température, vitesse.
-  const rx = W - 70
-  ctx.textAlign = 'right'
-  ctx.fillStyle = '#56637c'
-  ctx.font = `500 16px ${SANS}`
-  ctx.fillText('PACK', rx, 92)
-  ctx.fillStyle = '#eef2f8'
-  ctx.font = `600 40px ${MONO}`
-  ctx.fillText(`${s.chemistry}`, rx, 138)
-  ctx.fillStyle = '#7c8aa5'
-  ctx.font = `500 18px ${MONO}`
-  ctx.fillText(`${s.packKwh} kWh`, rx, 166)
-  // Icône batterie.
-  const bx = rx - 250
-  const by = 100
-  ctx.strokeStyle = '#3a475f'
-  ctx.lineWidth = 3
-  ctx.strokeRect(bx, by, 120, 54)
-  ctx.fillStyle = '#3a475f'
-  ctx.fillRect(bx + 120, by + 18, 8, 18)
-  ctx.fillStyle = color
-  ctx.fillRect(bx + 5, by + 5, 110 * (soh / 100) * s.power, 44)
-
-  ctx.fillStyle = '#56637c'
-  ctx.font = `500 16px ${SANS}`
-  ctx.fillText('EXTÉRIEUR', rx, 236)
-  ctx.fillStyle = '#eef2f8'
-  ctx.font = `600 34px ${MONO}`
-  ctx.fillText(`${Math.round(s.tempC)}°C`, rx, 272)
-  ctx.fillStyle = '#56637c'
-  ctx.font = `500 16px ${SANS}`
-  ctx.fillText(`${Math.round(s.speed)} km/h`, rx, 306)
-
-  // Bas : heure et mode.
-  ctx.textAlign = 'left'
-  ctx.fillStyle = '#3a475f'
-  ctx.font = `500 14px ${MONO}`
-  ctx.fillText('D.A.T.A.S.E.T.  ·  HGB-SOH-V1', 70, H - 28)
-  ctx.textAlign = 'right'
-  ctx.fillText('RISQUE  ·  RUL  ·  SOH', rx, H - 28)
-  ctx.restore()
-}
-
-/** HUD projeté sur le pare-brise, 768 × 320, fond transparent. */
-export function paintHud(ctx: CanvasRenderingContext2D, s: ScreenState) {
-  const W = ctx.canvas.width
-  const H = ctx.canvas.height
-  ctx.clearRect(0, 0, W, H)
-  if (s.power <= 0.01) return
-  const p = s.prediction
-  const soh = p?.soh_pct ?? 100
-  const color = sohColor(soh)
-  ctx.save()
-  ctx.globalAlpha = Math.min(1, s.power)
-  ctx.shadowBlur = 16
-  ctx.shadowColor = color
-
-  // MVP : la durée de vie restante au centre, le SOH en indicateur à gauche.
-  ctx.textAlign = 'center'
-  ctx.fillStyle = color
-  ctx.font = `600 104px ${MONO}`
-  ctx.fillText(p?.rul_cycles == null ? '—' : fmtInt.format(p.rul_cycles), W / 2, 146)
-  ctx.font = `500 22px ${MONO}`
-  ctx.fillText('CYCLES RESTANTS', W / 2, 188)
-
-  ctx.textAlign = 'left'
-  ctx.font = `600 44px ${MONO}`
-  ctx.fillText(fmtDec.format(soh), 40, 110)
-  ctx.font = `500 18px ${MONO}`
-  ctx.fillText('SOH · %', 40, 140)
-
-  const hudRisk = p?.failure_risk ?? null
-  const meta = riskMeta(hudRisk)
-  ctx.textAlign = 'right'
-  ctx.fillStyle = meta.color
-  ctx.shadowColor = meta.color
-  ctx.font = `600 30px ${MONO}`
-  ctx.fillText(hudRisk ? meta.label.toUpperCase() : 'BIENTÔT', W - 40, 110)
-  ctx.font = `500 18px ${MONO}`
-  ctx.fillText('RISQUE', W - 40, 140)
-
-  // Chevrons de voie.
-  ctx.strokeStyle = color
-  ctx.lineWidth = 4
-  ctx.shadowColor = color
-  for (let i = 0; i < 3; i++) {
-    const y = 250 + i * 18
-    const w = 40 + i * 30
-    ctx.beginPath()
-    ctx.moveTo(W / 2 - w, y + 12)
-    ctx.lineTo(W / 2, y)
-    ctx.lineTo(W / 2 + w, y + 12)
-    ctx.stroke()
-  }
+  ctx.fillText('% DE SANTÉ', cx, cy + R + 52)
   ctx.restore()
 }
 
@@ -348,5 +331,43 @@ export function makeShiftPattern(): THREE.CanvasTexture {
     ['5', xs[2], 60], ['6', xs[2], 196], ['R', xs[3], 60],
   ]
   for (const [t, x, y] of labels) ctx.fillText(t, x, y)
+  return texture
+}
+
+/** Relief de textile tissé (pavillon, montants) : trame fine, à utiliser en bumpMap. */
+export function makeFabricBump(): THREE.CanvasTexture {
+  const { ctx, texture } = makeCanvasTexture(128, 128)
+  let seed = 7
+  const rnd = () => {
+    seed = (seed * 48271) % 2147483647
+    return seed / 2147483647
+  }
+  for (let y = 0; y < 128; y += 2) {
+    for (let x = 0; x < 128; x += 2) {
+      // Armure toile : un fil sur deux passe dessus, avec un peu d'irrégularité.
+      const over = ((x >> 1) + (y >> 1)) % 2 === 0
+      const g = (over ? 165 : 95) + Math.floor((rnd() - 0.5) * 50)
+      ctx.fillStyle = `rgb(${g},${g},${g})`
+      ctx.fillRect(x, y, 2, 2)
+    }
+  }
+  texture.colorSpace = THREE.NoColorSpace
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping
+  return texture
+}
+
+/** Un point de couture (fil clair sur fond transparent), à répéter le long de u. */
+export function makeStitch(): THREE.CanvasTexture {
+  const { ctx, texture } = makeCanvasTexture(64, 16)
+  ctx.clearRect(0, 0, 64, 16)
+  ctx.fillStyle = '#d8c9b0'
+  ctx.beginPath()
+  ctx.roundRect(8, 3, 44, 10, 5)
+  ctx.fill()
+  // Léger ombrage du fil torsadé.
+  ctx.fillStyle = 'rgba(90,70,50,0.35)'
+  for (let x = 14; x < 50; x += 9) ctx.fillRect(x, 3, 2, 10)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.wrapS = THREE.RepeatWrapping
   return texture
 }

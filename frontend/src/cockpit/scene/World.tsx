@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useTexture } from '@react-three/drei'
 import * as THREE from 'three'
-import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { useRuntime } from '../runtime'
 import { PALETTE as P, darkness, hellness, smooth, triColor, triNum } from '../world'
 import { makeCanvasTexture } from '../textures/painters'
+import { makeSpecies, plantedSpecies } from './trees'
 
 export const LOOP = 490
 const ms = (kmh: number) => kmh / 3.6
@@ -18,6 +18,50 @@ function rng(seed: number) {
   }
 }
 
+/**
+ * Ce qui bouge dans l'air, partagé par le sol et les arbres « cartes » : l'heure (vent dans les feuilles)
+ * et de grandes ombres de nuages qui glissent sur la plaine. Le ciel photo, lui, est à l'infini et ne
+ * bouge pas : c'est ce qui se passe devant lui qui donne le mouvement.
+ */
+const AIR = {
+  time: { value: 0 },
+  cloudMap: { value: null as THREE.Texture | null },
+  cloudOffset: { value: new THREE.Vector2() },
+  cloudStrength: { value: 0 },
+}
+/** Une tuile d'ombres couvre 340 m. */
+const CLOUD_SCALE = (1 / 340).toFixed(6)
+/** Vent : les ombres dérivent vers la droite à 5 m/s, en plus du défilement dû à la voiture. */
+const WIND = 5
+const CLOUD_GLSL = `smoothstep(0.32, 0.7, texture2D(uCloudMap, CLOUD_UV).r)`
+
+/** Taches douces qui se raccordent d'un bord à l'autre : la forme des ombres de nuages. */
+function makeCloudShadows(): THREE.CanvasTexture {
+  const N = 256
+  const { ctx, texture } = makeCanvasTexture(N, N)
+  ctx.fillStyle = '#000'
+  ctx.fillRect(0, 0, N, N)
+  ctx.globalCompositeOperation = 'lighter'
+  const r = rng(61)
+  for (let i = 0; i < 26; i++) {
+    const x = r() * N
+    const y = r() * N
+    const rad = 22 + r() * 46
+    const peak = 0.25 + r() * 0.45
+    for (const ox of [-N, 0, N])
+      for (const oy of [-N, 0, N]) {
+        const g = ctx.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rad)
+        g.addColorStop(0, `rgba(255,255,255,${peak})`)
+        g.addColorStop(1, 'rgba(255,255,255,0)')
+        ctx.fillStyle = g
+        ctx.fillRect(x + ox - rad, y + oy - rad, rad * 2, rad * 2)
+      }
+  }
+  texture.colorSpace = THREE.NoColorSpace
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping
+  return texture
+}
+
 /** Décor complet qui suit le paramètre runtime.world. */
 export function World() {
   return (
@@ -28,6 +72,7 @@ export function World() {
       <Mountains />
       <Clouds />
       <Trees />
+      <Birds />
       <Particles
         count={420}
         seed={5}
@@ -350,6 +395,19 @@ function Ground() {
       emissiveMap: cracks,
       emissiveIntensity: 0,
     })
+    // Ombres de nuages : la teinte du sol s'assombrit là où passe une tache de la carte partagée.
+    AIR.cloudMap.value ??= makeCloudShadows()
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uCloudMap = AIR.cloudMap
+      shader.uniforms.uCloudOffset = AIR.cloudOffset
+      shader.uniforms.uCloudStrength = AIR.cloudStrength
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform vec2 uCloudOffset;\nvarying vec2 vCloudUv;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCloudUv = (modelMatrix * vec4(position, 1.0)).xz * ${CLOUD_SCALE} + uCloudOffset;`)
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform sampler2D uCloudMap;\nuniform float uCloudStrength;\nvarying vec2 vCloudUv;')
+        .replace('#include <map_fragment>', `#include <map_fragment>\ndiffuseColor.rgb *= 1.0 - uCloudStrength * ${CLOUD_GLSL.replace('CLOUD_UV', 'vCloudUv')};`)
+    }
     return { mat, cracks, tiled }
   }, [maps])
 
@@ -358,6 +416,12 @@ function Ground() {
     triColor(mat.color, P.groundTint, w)
     mat.emissiveIntensity = hellness(w) * 2.4
     const dz = ms(rt.current.speed) * delta
+    // L'air : le vent tourne même à l'arrêt ; les ombres suivent le sol (donc la voiture) et dérivent.
+    AIR.time.value += delta
+    AIR.cloudOffset.value.x -= WIND * delta * Number(CLOUD_SCALE)
+    AIR.cloudOffset.value.y -= dz * Number(CLOUD_SCALE)
+    // Franches de jour, plus douces au crépuscule, absentes en enfer (ciel bouché).
+    AIR.cloudStrength.value = 0.4 * (1 - smooth(0.3, 0.62, w))
     const dy = dz / GROUND_TILE
     for (const t of tiled) t.offset.y += dy
     cracks.offset.y += (dz * cracks.repeat.y) / GROUND_LEN
@@ -503,103 +567,289 @@ function Clouds() {
 /* ---------------------------------------------------------------- */
 
 const TREE_COUNT = 90
+/** Bosquets (5 à 12 arbres) et haies (14 arbres) plantés au loin : ≈ 300 arbres de 8 triangles. */
+const GROVES = 26
+const HEDGES = 6
 
 /**
- * Houppier de feuillu : trois boules bosselées fusionnées (240 triangles), avec un dégradé de teinte
- * du cœur ombré vers les feuilles éclairées. Remplace les cônes, trop « jouet » devant un ciel photo.
+ * Teinte des arbres « cartes ». L'image est déjà éclairée : on la retient de jour, où soleil et ciel
+ * s'additionnent, et on la relâche au crépuscule, où le soleil rasant éclaire peu des normales verticales.
+ * Neutre de jour, chaude au crépuscule, calcinée en enfer.
  */
-function makeFoliage(): THREE.BufferGeometry {
-  const r = rng(31)
-  const blobs = [
-    [0, 4.1, 0, 1.75],
-    [0.9, 3.4, 0.35, 1.25],
-    [-0.8, 3.55, -0.3, 1.3],
-  ].map(([x, y, z, rad]) => {
-    const g = new THREE.IcosahedronGeometry(rad, 1)
-    const p = g.attributes.position as THREE.BufferAttribute
-    const v = new THREE.Vector3()
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i)
-      // Bosses déterministes : même déplacement pour les sommets confondus (pas de fissure).
-      const n = Math.sin(v.x * 3.1 + v.y * 1.7) * Math.cos(v.z * 2.6 - v.y * 2.2)
-      v.multiplyScalar(1 + 0.16 * n)
-      p.setXYZ(i, v.x + x, v.y * 0.9 + y, v.z + z)
-    }
-    g.deleteAttribute('normal')
-    g.deleteAttribute('uv')
-    return mergeVertices(g) // sommets partagés : normales lissées
-  })
-  const merged = mergeGeometries(blobs)!
-  merged.computeVertexNormals()
-  const pos = merged.attributes.position as THREE.BufferAttribute
-  const colors = new Float32Array(pos.count * 3)
-  for (let i = 0; i < pos.count; i++) {
-    const t = THREE.MathUtils.clamp((pos.getY(i) - 2.2) / 3.6, 0, 1)
-    const k = 0.55 + 0.45 * t + (r() - 0.5) * 0.06
-    colors[i * 3] = k
-    colors[i * 3 + 1] = k
-    colors[i * 3 + 2] = k
+const CARD_TINT = ['#dee1d8', '#c9a688', '#5a2a1c'] as const
+
+/**
+ * Retouches du matériau des arbres « cartes » :
+ * - un plan vu par la tranche montrerait l'arbre écrasé en une colonne étroite ; il s'efface en pointillé
+ *   à mesure qu'il se présente de côté (l'autre plan, perpendiculaire, est alors de face) ;
+ * - `leaf` (1 → 0) dissout l'image par grains de ≈ 5 cm, sur une grille tournée pour ne pas dessiner de carrés ;
+ * - le vent : l'image ondule de quelques centimètres, de plus en plus vers la cime, le pied reste fixe ;
+ * - l'arbre s'assombrit quand une ombre de nuage passe sur son pied (même carte que le sol).
+ */
+function cardShader(mat: THREE.Material, leaf: { value: number } | null) {
+  mat.onBeforeCompile = (shader) => {
+    if (leaf) shader.uniforms.uLeaf = leaf
+    shader.uniforms.uTime = AIR.time
+    shader.uniforms.uCloudMap = AIR.cloudMap
+    shader.uniforms.uCloudOffset = AIR.cloudOffset
+    shader.uniforms.uCloudStrength = AIR.cloudStrength
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        attribute vec3 facing;
+        uniform sampler2D uCloudMap; uniform vec2 uCloudOffset; uniform float uCloudStrength;
+        varying float vFacing; varying float vPhase; varying float vShade;`,
+      )
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+        #ifdef USE_INSTANCING
+          mat4 cardM = modelMatrix * instanceMatrix;
+        #else
+          mat4 cardM = modelMatrix;
+        #endif
+        vFacing = abs(dot(normalize((mat3(cardM) * facing).xz), normalize(cameraPosition.xz - cardM[3].xz)));
+        vPhase = cardM[3].x * 0.61;
+        vShade = 1.0 - uCloudStrength * ${CLOUD_GLSL.replace('CLOUD_UV', `cardM[3].xz * ${CLOUD_SCALE} + uCloudOffset`)};`,
+      )
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying float vFacing; varying float vPhase; varying float vShade;
+        uniform float uTime;
+        ${leaf ? 'uniform float uLeaf;' : ''}
+        float cardHash(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        `// Hauteur dans la vignette (0 au pied, 1 à la cime) et vignette courante de l'image 2 × 2.
+        float cardH = fract(vMapUv.y * 2.0);
+        float cardCell = floor(vMapUv.x * 2.0) * 0.5;
+        float sway = (sin(uTime * 1.3 + vPhase + cardH * 4.0) + 0.5 * sin(uTime * 2.9 + vPhase * 1.7 + cardH * 9.0)) * 0.0045 * cardH * cardH;
+        vec2 cardUv = vec2(clamp(vMapUv.x + sway, cardCell + 0.002, cardCell + 0.498), vMapUv.y);
+        diffuseColor *= texture2D(map, cardUv);
+        diffuseColor.rgb *= vShade;`,
+      )
+      .replace(
+        '#include <alphatest_fragment>',
+        `if (cardHash(vMapUv * 900.0) > smoothstep(0.28, 0.55, vFacing)) discard;
+        ${leaf ? 'if (cardHash(mat2(0.8, -0.6, 0.6, 0.8) * vMapUv * 340.0 + 7.0) > uLeaf) discard;' : ''}
+        #include <alphatest_fragment>`,
+      )
   }
-  merged.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-  return merged
+  // Deux programmes distincts (avec et sans dissolution) : la clé de cache doit les séparer.
+  mat.customProgramCacheKey = () => (leaf ? 'carte-feuillue' : 'carte-nue')
 }
 
+/** Arbres du bord de route : une paire bois + feuillage instanciée par essence (voir trees.ts). */
 function Trees() {
   const rt = useRuntime()
-  const foliage = useRef<THREE.InstancedMesh>(null)
-  const trunks = useRef<THREE.InstancedMesh>(null)
   const dummy = useMemo(() => new THREE.Object3D(), [])
-  const { foliageGeo, trunkGeo, foliageMat, trunkMat, items } = useMemo(() => {
-    const foliageGeo = makeFoliage()
-    const trunkGeo = new THREE.CylinderGeometry(0.14, 0.22, 1.8, 7)
-    trunkGeo.translate(0, 0.9, 0)
-    const foliageMat = new THREE.MeshStandardMaterial({ color: '#3b8f3a', roughness: 0.85, vertexColors: true })
+  const { species, foliageMat, trunkMat, cardMats, items } = useMemo(() => {
+    const species = plantedSpecies(makeSpecies())
+    const foliageMat = new THREE.MeshStandardMaterial({ color: '#3b8f3a', roughness: 0.9, vertexColors: true })
     const trunkMat = new THREE.MeshStandardMaterial({ color: '#6b4a2f', roughness: 1 })
+    // Arbres « cartes » : une image par essence, découpée par sa transparence.
+    const cardMats = species.map((sp) => {
+      if (!sp.card) return null
+      const map = new THREE.TextureLoader().load(sp.card)
+      map.colorSpace = THREE.SRGBColorSpace
+      map.anisotropy = 4
+      // Matériau diffus seulement : avec des normales vers le haut, un matériau PBR vu de côté (incidence
+      // rasante) reflète le ciel comme un miroir et lave l'image en gris.
+      const bare = new THREE.MeshLambertMaterial({ map, alphaTest: 0.45 })
+      // L'arbre feuillu passe devant son double en bois nu, posé sur les mêmes plans.
+      const full = bare.clone()
+      full.polygonOffset = true
+      full.polygonOffsetFactor = -2
+      full.polygonOffsetUnits = -2
+      // Une image ne peut pas rétrécir comme une touffe : elle se dissout par grains de la taille d'une
+      // feuille et laisse voir le bois nu derrière.
+      const leaf = { value: 1 }
+      cardShader(bare, null)
+      cardShader(full, leaf)
+      return { bare, full, leaf }
+    })
     const r = rng(23)
     const items = Array.from({ length: TREE_COUNT }, (_, i) => ({
       x: (i % 2 === 0 ? -1 : 1) * (7.5 + r() * 38),
       z: -r() * LOOP,
-      s: 0.7 + r() * 0.9,
-      rot: r() * Math.PI,
+      s: 0.75 + r() * 0.7,
+      rot: r() * Math.PI * 2,
+      kind: Math.floor(r() * species.length) % species.length,
     }))
-    return { foliageGeo, trunkGeo, foliageMat, trunkMat, items }
+    // Plans intermédiaires : bosquets et haies d'arbres scannés entre 50 et 250 m de la route. Ils défilent
+    // à la vitesse de la voiture, donc de plus en plus lentement à l'écran avec la distance : c'est ce
+    // glissement des plans les uns devant les autres qui donne la profondeur devant le ciel photo.
+    const scan = species.findIndex((sp) => sp.card)
+    if (scan >= 0) {
+      const g = rng(41)
+      for (let c = 0; c < GROVES; c++) {
+        const cx = (c % 2 === 0 ? -1 : 1) * (55 + g() * 190)
+        const cz = -g() * LOOP
+        const spread = 9 + g() * 15
+        const n = 5 + Math.floor(g() * 8)
+        for (let k = 0; k < n; k++)
+          items.push({ x: cx + (g() - 0.5) * 3.2 * spread, z: cz + (g() - 0.5) * 2 * spread, s: 0.9 + g() * 0.9, rot: g() * Math.PI * 2, kind: scan })
+      }
+      for (let h = 0; h < HEDGES; h++) {
+        const x0 = (h % 2 === 0 ? -1 : 1) * (60 + g() * 150)
+        const z0 = -g() * LOOP
+        const angle = (g() - 0.5) * 1.2
+        for (let k = 0; k < 14; k++)
+          items.push({
+            x: x0 + Math.sin(angle) * k * 6.5 + (g() - 0.5) * 2,
+            z: z0 - Math.cos(angle) * k * 6.5 + (g() - 0.5) * 2,
+            s: 0.45 + g() * 0.3,
+            rot: g() * Math.PI * 2,
+            kind: scan,
+          })
+      }
+      for (const it of items) if (it.z <= 20 - LOOP) it.z += LOOP
+    }
+    return { species, foliageMat, trunkMat, cardMats, items }
   }, [])
+  const counts = useMemo(() => species.map((_, k) => items.filter((it) => it.kind === k).length), [species, items])
+  const foliage = useRef<(THREE.InstancedMesh | null)[]>([])
+  const wood = useRef<(THREE.InstancedMesh | null)[]>([])
+  const slot = useMemo(() => species.map(() => 0), [species])
 
   useFrame((_, delta) => {
     const w = rt.current.world
     triColor(foliageMat.color, P.foliage, w)
     triColor(trunkMat.color, P.trunk, w)
-    // Le feuillage se clairsème au crépuscule et disparaît en enfer.
+    // Le feuillage se clairsème sur place au crépuscule et disparaît en enfer : il reste le bois nu.
     const leaf = Math.max(0.0001, 1 - smooth(0.32, 0.66, w))
+    for (const c of cardMats) {
+      if (!c) continue
+      triColor(c.bare.color, CARD_TINT, w)
+      c.full.color.copy(c.bare.color)
+      c.leaf.value = leaf
+    }
     const dz = ms(rt.current.speed) * delta
-    const f = foliage.current
-    const t = trunks.current
-    if (!f || !t) return
-    items.forEach((it, i) => {
+    slot.fill(0)
+    for (const it of items) {
       it.z += dz
       if (it.z > 20) it.z -= LOOP
+      const f = foliage.current[it.kind]
+      const t = wood.current[it.kind]
+      if (!f || !t) continue
+      const i = slot[it.kind]++
+      // Un arbre qui revient au fond de la boucle sort de terre sur 60 m, dans la brume : pas d'apparition sèche.
+      const s = it.s * Math.max(0.0001, smooth(0, 60, it.z + LOOP - 20))
       dummy.position.set(it.x, 0, it.z)
       dummy.rotation.set(0, it.rot, 0)
-      dummy.scale.set(it.s, it.s, it.s)
+      dummy.scale.setScalar(s)
       dummy.updateMatrix()
       t.setMatrixAt(i, dummy.matrix)
-      dummy.scale.set(it.s * leaf, it.s * (0.35 + 0.65 * leaf), it.s * leaf)
+      dummy.position.y = species[it.kind].cy * s
+      dummy.scale.setScalar(species[it.kind].card ? s : s * leaf)
       dummy.updateMatrix()
       f.setMatrixAt(i, dummy.matrix)
-    })
-    f.instanceMatrix.needsUpdate = true
-    t.instanceMatrix.needsUpdate = true
+    }
+    for (let k = 0; k < species.length; k++) {
+      const f = foliage.current[k]
+      const t = wood.current[k]
+      if (f) f.instanceMatrix.needsUpdate = true
+      if (t) t.instanceMatrix.needsUpdate = true
+    }
   })
 
   return (
     <group>
-      <instancedMesh ref={foliage} args={[foliageGeo, foliageMat, TREE_COUNT]} frustumCulled={false} />
-      <instancedMesh ref={trunks} args={[trunkGeo, trunkMat, TREE_COUNT]} frustumCulled={false} />
+      {species.map((sp, k) => (
+        <group key={sp.id}>
+          <instancedMesh ref={(m) => void (foliage.current[k] = m)} args={[sp.foliage, cardMats[k]?.full ?? foliageMat, counts[k]]} frustumCulled={false} />
+          <instancedMesh ref={(m) => void (wood.current[k] = m)} args={[sp.wood, cardMats[k]?.bare ?? trunkMat, counts[k]]} frustumCulled={false} />
+        </group>
+      ))}
     </group>
   )
 }
 
+
 /* ---------------------------------------------------------------- */
+
+const BIRD_COUNT = 9
+
+/**
+ * Un vol d'oiseaux qui traverse le ciel en biais, toutes les 35 secondes environ. Deux triangles par
+ * oiseau ; le battement d'ailes est fait dans le shader. Ils disparaissent quand le paysage vire à l'enfer.
+ */
+function Birds() {
+  const rt = useRuntime()
+  const group = useRef<THREE.Group>(null)
+  const { geometry, material, mesh } = useMemo(() => {
+    const geometry = new THREE.BufferGeometry()
+    // Aile gauche, aile droite : la pointe est en arrière du corps.
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([0, 0, -0.14, 0, 0, 0.16, -0.78, 0, 0.1, 0, 0, 0.16, 0, 0, -0.14, 0.78, 0, 0.1], 3),
+    )
+    const material = new THREE.MeshBasicMaterial({ color: '#15171c', side: THREE.DoubleSide, transparent: true })
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = AIR.time
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform float uTime;')
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          float flap = sin(uTime * 8.5 + instanceMatrix[3].x * 2.3 + instanceMatrix[3].z);
+          transformed.y += abs(position.x) * (0.25 + 0.75 * flap) * 0.62;`,
+        )
+    }
+    const mesh = new THREE.InstancedMesh(geometry, material, BIRD_COUNT)
+    mesh.frustumCulled = false
+    const r = rng(77)
+    const o = new THREE.Object3D()
+    for (let i = 0; i < BIRD_COUNT; i++) {
+      // Formation lâche en V, pointe en avant (−z).
+      const row = Math.ceil(i / 2)
+      o.position.set((i % 2 === 0 ? -1 : 1) * row * 2.6 + (r() - 0.5), (r() - 0.5) * 1.6, row * 2.2 + (r() - 0.5))
+      o.scale.setScalar(0.85 + r() * 0.4)
+      o.updateMatrix()
+      mesh.setMatrixAt(i, o.matrix)
+    }
+    return { geometry, material, mesh }
+  }, [])
+  useEffect(
+    () => () => {
+      geometry.dispose()
+      material.dispose()
+    },
+    [geometry, material],
+  )
+  const flight = useRef({ t: 0, side: 1 })
+
+  useFrame((_, delta) => {
+    const g = group.current
+    if (!g) return
+    const f = flight.current
+    f.t += delta
+    const show = 1 - smooth(0.45, 0.7, rt.current.world)
+    material.opacity = show
+    g.visible = show > 0.01
+    // Le vol traverse le champ de vision en une quarantaine de secondes, en se rapprochant un peu.
+    const vx = 11 * f.side
+    g.position.x += vx * delta
+    g.position.z += 2.5 * delta
+    g.position.y = 21 + Math.sin(f.t * 0.4) * 2
+    g.rotation.y = Math.atan2(-vx, 8)
+    if (Math.abs(g.position.x) > 215) {
+      f.t = 0
+      f.side = -f.side
+      g.position.set(-210 * f.side, 21, -175)
+    }
+  })
+
+  return (
+    <group ref={group} position={[-210, 21, -175]} scale={1.7}>
+      <primitive object={mesh} />
+    </group>
+  )
+}
 
 let dotTexture: THREE.CanvasTexture | null = null
 function getDotTexture() {

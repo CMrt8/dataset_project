@@ -13,7 +13,7 @@ postprocessing (3D, bloom), framer-motion (animations UI), Tailwind 4, recharts.
 | Ancre | Page |
 |---|---|
 | `#cockpit` (accueil) | cockpit 3D, décrit ci-dessous |
-| `#voitures` | vue voiture : parking de 6 voitures de démonstration (`src/garage/fleet.ts`, modèle 3D réaliste `src/garage/CarModel.tsx`), clic sur une voiture → risque, RUL, SOH, courbe et profil envoyé au modèle. Prédictions de la flotte en un seul `POST /predict/batch`, base d'une future vue « parc automobile » |
+| `#voitures` | vue voiture : parking de 6 véhicules professionnels (`src/garage/fleet.ts`, modèle 3D `src/garage/CarModel.tsx`). La place est colorée selon le risque de casse ; un clic sur un véhicule → risque, cycles de charge restants, santé, courbe, et profil de la batterie replié. Prédictions de la flotte en un seul `POST /predict/batch`, base d'une future vue « parc automobile » |
 | `#pack` | dashboard du pack 3D |
 | `#projet` | « Découvrir le projet » : dataset, architecture, les 8 informations et leur origine, les 4 modèles (score réel et raison du choix), limites. Le statut de chaque modèle est lu en direct sur `GET /health`. L'ancienne ancre `#apropos` y redirige |
 
@@ -30,14 +30,20 @@ LFP 55–82 kWh, NMC 60–100, NCA 65–100, LMO 40–60 (`CAPACITY_BY_CHEMISTRY
 
 - **Cockpit** (page d'accueil, `/`) : landing page dans l'habitacle éteint, bouton
   « Démarrer » qui allume les systèmes, puis conduite en vue conducteur.
-  Le SOH, le RUL et le risque s'affichent sur le combiné d'instruments derrière
-  le volant et en HUD sur le pare-brise ; le bandeau LED d'ambiance prend la
-  couleur de la santé prédite. Les capteurs se règlent sur le grand écran
-  central façon Tesla (format 4:3, du volant au côté passager : chimie et
-  scénarios, capteurs, prédiction avec mini-courbe), directement dans la 3D.
-  Le regard suit la souris, sauf quand elle survole l'écran ; souris en bas, on baisse
-  les yeux sur la console (levier de vitesses manuel, placage noyer). Sur mobile,
-  un tiroir « Capteurs » reprend les mêmes réglages.
+  « Choisir une voiture » ouvre six fiches (profils illustratifs à descriptions
+  neutres, `src/cockpit/cars.ts`) ; la fiche choisie démarre le cockpit avec ses données.
+  Chaque information est à un seul endroit : l'**écran de gauche**, derrière le
+  volant, se lit et ne règle rien (risque de casse, durée de vie restante en
+  cycles de charge avec une bulle d'explication, santé) ; l'**écran de droite**
+  (format 4:3) règle et n'affiche aucune prédiction, avec deux onglets, « Voiture »
+  et « Réglages » (chimie et six curseurs ; l'énergie transitée est déduite des
+  cycles et de la capacité). Rien n'est projeté sur le pare-brise. Un clic sur
+  l'écran de droite penche le conducteur vers lui, les deux écrans restant
+  visibles ; Échap ou un clic ailleurs ramène le regard sur la route. Le bandeau
+  LED d'ambiance prend la couleur de la santé prédite. Le regard suit la souris,
+  sauf quand elle survole l'écran ; souris en bas, on baisse les yeux sur la
+  console (levier de vitesses manuel, placage noyer). Sur petit écran, une fiche
+  en bas de page reprend les trois valeurs et un tiroir reprend les deux onglets.
   Le paysage suit la santé prédite, en continu : vallée verte au soleil
   (SOH ≥ 92 %), crépuscule orangé (≈ 84 %, risque modéré), enfer volcanique
   (≤ 77 %) avec sol de lave, braises et halo rouge. Un seul paramètre lissé
@@ -66,7 +72,7 @@ Mesure du 3/12/2026, même sonde WebGL dans les deux cas (draw calls et triangle
 | | Avant (prod) | Après (local) |
 |---|---|---|
 | Cockpit : draw calls / triangles | 229 / 66 k | 105 / 82 k |
-| Parking : draw calls / triangles | 263 / 58 k | 170 / 147 k |
+| Parking : draw calls / triangles | 263 / 58 k | 170 / 147 k (avant le passage au kit Kenney, non remesuré depuis) |
 | Décors téléchargés | 0 | 1,6 Mo, cache d'un jour (nginx) |
 
 Les animations d'interface respectent `prefers-reduced-motion`.
@@ -82,13 +88,13 @@ Tous les fichiers sont dans `public/` et ont été retravaillés (recadrage, 512
 | `cockpit/textures/aerial_grass_rock_*` (sol) | [Poly Haven](https://polyhaven.com/a/aerial_grass_rock) | Rob Tuytel | CC0 |
 | `cockpit/textures/asphalt_02_*` (chaussée) | [Poly Haven](https://polyhaven.com/a/asphalt_02) | Rob Tuytel | CC0 |
 | `cockpit/textures/fabric_leather_02_*` (cuir) | [Poly Haven](https://polyhaven.com/a/fabric_leather_02) | Rob Tuytel | CC0 |
+| `cockpit/trees/island_tree_02.webp` (arbre scanné, rendu de face et de profil du modèle 3D) | [Poly Haven](https://polyhaven.com/a/island_tree_02) | Rob Tuytel, Rico Cilliers | CC0 |
 | `cockpit/textures/black_walnut_veneer_01_*` (noyer) | [Poly Haven](https://polyhaven.com/a/black_walnut_veneer_01) | Jenelle van Heerden | CC0 |
-| `garage/car-concept.glb` (voiture) | [Khronos glTF Sample Assets, CarConcept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) | © 2024 Darmstadt Graphics Group GmbH ; modèle et textures Eric Chadwick, d'après un modèle CC0 de « Unity Fan » | CC BY 4.0 (attribution obligatoire) |
+| `garage/kenney/*.glb` et `Textures/colormap.png` (six véhicules : berline, compacte, taxi, SUV, fourgon, camion) | [Kenney, Car Kit 3.1](https://kenney.nl/assets/car-kit) | Kenney | CC0 |
 
-Marques et logos : la voiture est un concept sans marque de constructeur. Le fichier d'origine
-portait le logo Khronos (marque déposée, hors licence CC BY) sur la plaque, les flancs des pneus
-et l'emblème du volant : ces trois logos ont été retirés. La plaque affiche l'identifiant de la
-voiture de démonstration (VE-01…).
+Véhicules : le kit est stylisé et sans marque de constructeur. Les fichiers sont copiés tels quels ;
+`CarModel.tsx` trie leurs triangles d'après la palette du kit (carrosserie, bas de caisse, vitrage, feux)
+et leur donne les matériaux du site. Environ 13 000 triangles pour les six véhicules, 1,1 Mo de fichiers.
 
 ## Lancer en local
 
@@ -187,7 +193,9 @@ src/
   hooks/      usePrediction.ts (prédiction + courbe), useAnimatedNumber.ts
   lib/        health.ts (couleurs SOH), trajectory.ts (projection d'usage), adaptiveQuality.ts (qualité 3D adaptative)
   cockpit/
-    CockpitView.tsx      landing + overlay + tiroir mobile
+    CockpitView.tsx      accueil, fiches de voitures, fiche de lecture et tiroir des petits écrans
+    cars.ts              six voitures proposées (profils illustratifs) et règle énergie = cycles × capacité × 0,9
+    CenterScreenPanel.tsx  tiroir des petits écrans : onglets « Voiture » et « Réglages »
     runtime.ts           état mutable partagé par la scène (allumage, vitesse, LED)
     world.ts             palette des 3 paysages + SOH -> paramètre de paysage
     scene/               CockpitScene (Canvas, post-traitement),
@@ -195,22 +203,23 @@ src/
                          Interior (planche, volant, levier de vitesses, montants, capot, LED),
                          materials (cuir, noyer, alu brossé : textures photo partagées),
                          Road (chaussée, lampadaires, phares),
-                         Screens (combiné, HUD, grand écran), Driver (caméra, lissage)
-    textures/            painters.ts (combiné, HUD, marquage au sol, alu brossé, grille de vitesses),
-                         centerScreen.ts (grand écran : dessin + zones tactiles)
+                         trees (quatre essences : trois en volumes, une scannée en deux plans croisés),
+                         Screens (écran de gauche, écran de droite), Driver (caméra, lissage)
+    textures/            painters.ts (écran de gauche, marquage au sol, alu brossé, grille de vitesses),
+                         centerScreen.ts (écran de droite : dessin + zones tactiles)
   components/
     scene/    BatteryScene.tsx, BatteryPack.tsx, CameraRig.tsx
     panel/    ControlPanel.tsx, Slider.tsx
     results/  SohGauge.tsx, RulCounter.tsx, RiskBadge.tsx (gère failure_risk: null)
     chart/    DegradationChart.tsx
-  garage/     GarageView.tsx (vue voiture), GarageScene.tsx (parking 3D), CarModel.tsx (voiture glTF), fleet.ts (voitures)
+  garage/     GarageView.tsx (vue voiture), GarageScene.tsx (parking 3D), CarModel.tsx (véhicules glTF), fleet.ts (flotte)
   about/      AboutPage.tsx (« Découvrir le projet »)
   components/nav/  SiteNav.tsx (navigation, pastille d'état de l'API)
   App.tsx     dashboard du pack ; Root.tsx aiguille les pages selon l'ancre
 design/mockups/  maquettes HTML des directions explorées (h-refonte-propositions.html : refonte de décembre)
 public/
   cockpit/    ciel (sky/) et textures photo (textures/) du cockpit
-  garage/     car-concept.glb
+  garage/     kenney/ (six véhicules du Car Kit de Kenney et leur palette)
 ```
 
 ## Déploiement (Cloud Run)

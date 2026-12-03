@@ -38,7 +38,7 @@ export function RiskBadge({ risk, loading = false }: { risk: FailureRisk | null;
                 />
                 <span className="text-sm font-semibold">{meta.label}</span>
                 <span className="font-mono text-[10px] opacity-70">
-                  {ICON[risk]} {risk}
+                  {ICON[risk]} {risk === 'Low' ? 'no risk' : 'risk'}
                 </span>
               </>
             ) : (

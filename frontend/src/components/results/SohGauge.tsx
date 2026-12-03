@@ -8,7 +8,19 @@ const CIRC = 2 * Math.PI * R
 const SWEEP = 0.75 // 270°
 
 /** Jauge SOH. `compact` : version réduite, le SOH n'est qu'un indicateur dans le MVP. */
-export function SohGauge({ soh, compact = false }: { soh: number; compact?: boolean }) {
+export function SohGauge({
+  soh,
+  compact = false,
+  title,
+  note,
+}: {
+  soh: number
+  compact?: boolean
+  /** Remplace l'intitulé « SOH / État de santé » par un seul titre en clair. */
+  title?: string
+  /** Remplace la ligne d'aide sous le titre. */
+  note?: string
+}) {
   const animated = useAnimatedNumber(soh)
   const frac = Math.max(0, Math.min(1, (animated - SOH_MIN) / (SOH_MAX - SOH_MIN)))
   const color = sohColor(animated)
@@ -51,9 +63,11 @@ export function SohGauge({ soh, compact = false }: { soh: number; compact?: bool
         </div>
       </div>
       <div>
-        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-400">SOH</div>
-        <div className="mt-0.5 text-sm font-medium text-ink-100">État de santé</div>
-        <div className="mt-1 text-xs text-ink-300">{compact ? 'Indicateur' : 'Fin de vie sous'} {compact ? `· seuil ${EOL_SOH_PCT} %` : `${EOL_SOH_PCT} %`}</div>
+        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-400">{title ?? 'SOH'}</div>
+        {!title && <div className="mt-0.5 text-sm font-medium text-ink-100">État de santé</div>}
+        <div className="mt-1 text-xs text-ink-300">
+          {note ?? `${compact ? 'Indicateur' : 'Fin de vie sous'} ${compact ? `· seuil ${EOL_SOH_PCT} %` : `${EOL_SOH_PCT} %`}`}
+        </div>
       </div>
     </div>
   )

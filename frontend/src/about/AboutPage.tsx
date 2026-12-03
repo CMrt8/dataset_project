@@ -117,8 +117,9 @@ export default function AboutPage() {
               température et le type de chaque recharge. La chimie et la capacité viennent de la fiche du constructeur.
             </Origin>
             <Origin kicker="Dans la démo" title="Saisies ou issues de scénarios">
-              Vous réglez les curseurs du cockpit et du pack, ou choisissez un scénario (Neuve, Mi-vie, Usée, Fin de vie). La vue
-              voiture utilise six profils fictifs. Pour la courbe, le site prolonge le même usage sur plusieurs points.
+              Dans le cockpit, vous choisissez l'une des six voitures (profils illustratifs) puis ajustez ses réglages. Dans le
+              pack, vous réglez les curseurs ou choisissez un scénario (Neuve, Mi-vie, Usée, Fin de vie). La vue voiture utilise
+              six profils fictifs de véhicules professionnels. Pour la courbe, le site prolonge le même usage sur plusieurs points.
             </Origin>
             <Origin kicker="Pour l'entraînement" title="Un dataset synthétique">
               Les modèles ont appris sur les 50 000 observations simulées du dataset : ils retrouvent les règles de son générateur, pas
@@ -190,12 +191,11 @@ export default function AboutPage() {
             Chiffres : rapport d'exploration du dataset du 2 décembre 2026 et mesures des modèles en ligne du 3 décembre 2026.
           </p>
           <p className="mt-2">
-            Décors 3D : ciels et textures Poly Haven (CC0) ; voiture «{' '}CarConcept{' '}» © 2024 Darmstadt Graphics Group
-            GmbH, Eric Chadwick, sous licence{' '}
-            <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noreferrer" className="text-discover underline-offset-4 hover:underline">
-              CC BY 4.0
-            </a>
-            .
+            Décors 3D : ciels et textures Poly Haven (CC0) ; véhicules de la vue voiture tirés du «{' '}Car Kit{' '}» de{' '}
+            <a href="https://kenney.nl/assets/car-kit" target="_blank" rel="noreferrer" className="text-discover underline-offset-4 hover:underline">
+              Kenney
+            </a>{' '}
+            (CC0).
           </p>
           {API_URL && (
             <p className="mt-2">
@@ -295,9 +295,9 @@ const MODELS: { key: string; name: string; target: string; mvp: boolean; model: 
   {
     key: 'failure_risk',
     name: 'Risque de panne',
-    target: 'failure_risk_label · faible, modéré, élevé',
+    target: 'failure_risk_label · à risque ou pas de risque',
     mvp: true,
-    model: 'En cours de réentraînement sur les 8 informations',
+    model: 'Régression logistique, V1 à 2 classes',
     score: 'Bientôt disponible',
     why: "C'est la question la plus directe pour un conducteur : faut-il s'inquiéter de cette batterie ?",
   },

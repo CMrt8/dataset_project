@@ -1,74 +1,70 @@
 /**
- * Voitures de démonstration de la vue voiture. Profils fictifs, construits
- * dans les plages du dataset : capacité dans la plage de la chimie,
- * énergie transitée ≈ cycles × capacité × 0,9 (relation du générateur).
+ * Flotte de la vue voiture : six véhicules professionnels (choix du 3/12), décrits sans nom de modèle.
+ * Profils construits, pas mesurés, dans les plages du dataset : capacité dans la plage de la chimie,
+ * âge ≤ 2 200 jours, cycles ≤ 3 000, énergie transitée = cycles × capacité × 0,9.
  *
- * Pour une future vue « parc automobile », il suffira de remplacer ce tableau
- * par la flotte réelle (même forme : un profil `PredictionInput` par véhicule).
+ * Passage des kilomètres aux cycles : énergie = kilomètres × consommation (0,15 kWh/km pour une citadine,
+ * 0,19 pour un SUV, 0,28 pour un fourgon, 0,35 pour un camion léger), puis cycles = énergie ÷ (capacité × 0,9).
+ *
+ * Pour une future vue « parc automobile », il suffira de remplacer ce tableau par la flotte réelle.
  */
 import type { PredictionInput } from '../api/types'
+import { energyFor, type Car } from '../cockpit/cars'
 
-export type BodyType = 'citadine' | 'berline' | 'suv' | 'utilitaire'
+/** Silhouette 3D du véhicule (voir CarModel.tsx). */
+export type ModelKey = 'berline' | 'compacte' | 'taxi' | 'suv' | 'fourgon' | 'camion'
 
-export interface Vehicle {
-  id: string
-  name: string
-  usage: string
-  body: BodyType
+export interface Vehicle extends Car {
+  model: ModelKey
   /** Couleur de carrosserie. */
   paint: string
-  input: PredictionInput
 }
 
-const energy = (cycles: number, kwh: number) => Math.round((cycles * kwh * 0.9) / 100) * 100
+function vehicle(
+  id: string,
+  name: string,
+  usage: string,
+  km: number,
+  model: ModelKey,
+  paint: string,
+  chemistry: PredictionInput['chemistry'],
+  pack: number,
+  cycles: number,
+  ageDays: number,
+  tempC: number,
+  dodPct: number,
+  fastRatio: number,
+): Vehicle {
+  return {
+    id,
+    name,
+    usage,
+    km,
+    model,
+    paint,
+    input: {
+      chemistry,
+      cycle_count: cycles,
+      battery_age_days: ageDays,
+      total_energy_throughput_kwh: energyFor(cycles, pack),
+      pack_capacity_kwh: pack,
+      avg_ambient_temp_c: tempC,
+      avg_depth_of_discharge_pct: dodPct,
+      fast_charge_ratio: fastRatio,
+    },
+  }
+}
 
 export const FLEET: Vehicle[] = [
-  {
-    id: 'VE-01',
-    name: 'Citadine urbaine',
-    usage: 'Trajets courts en ville, recharge lente à domicile.',
-    body: 'citadine',
-    paint: '#e8ecf2',
-    input: { chemistry: 'LMO', cycle_count: 420, battery_age_days: 600, total_energy_throughput_kwh: energy(420, 50), pack_capacity_kwh: 50, avg_ambient_temp_c: 18, avg_depth_of_discharge_pct: 55, fast_charge_ratio: 0.15 },
-  },
-  {
-    id: 'VE-02',
-    name: 'Berline familiale',
-    usage: 'Usage mixte, quelques longs trajets par mois.',
-    body: 'berline',
-    paint: '#2b4c7e',
-    input: { chemistry: 'NMC', cycle_count: 900, battery_age_days: 1100, total_energy_throughput_kwh: energy(900, 75), pack_capacity_kwh: 75, avg_ambient_temp_c: 22, avg_depth_of_discharge_pct: 65, fast_charge_ratio: 0.3 },
-  },
-  {
-    id: 'VE-03',
-    name: 'SUV grand rouleur',
-    usage: 'Autoroute quotidienne, recharge rapide fréquente.',
-    body: 'suv',
-    paint: '#3a3f47',
-    input: { chemistry: 'NCA', cycle_count: 1500, battery_age_days: 1500, total_energy_throughput_kwh: energy(1500, 95), pack_capacity_kwh: 95, avg_ambient_temp_c: 26, avg_depth_of_discharge_pct: 75, fast_charge_ratio: 0.55 },
-  },
-  {
-    id: 'VE-04',
-    name: 'Utilitaire de livraison',
-    usage: 'Tournées quotidiennes, décharges profondes, recharge de nuit.',
-    body: 'utilitaire',
-    paint: '#f4f4f0',
-    input: { chemistry: 'LFP', cycle_count: 2400, battery_age_days: 1900, total_energy_throughput_kwh: energy(2400, 70), pack_capacity_kwh: 70, avg_ambient_temp_c: 20, avg_depth_of_discharge_pct: 85, fast_charge_ratio: 0.2 },
-  },
-  {
-    id: 'VE-05',
-    name: 'Taxi électrique',
-    usage: 'Service intensif en climat chaud, charge rapide majoritaire.',
-    body: 'berline',
-    paint: '#e0b100',
-    input: { chemistry: 'NMC', cycle_count: 2100, battery_age_days: 1400, total_energy_throughput_kwh: energy(2100, 82), pack_capacity_kwh: 82, avg_ambient_temp_c: 30, avg_depth_of_discharge_pct: 80, fast_charge_ratio: 0.75 },
-  },
-  {
-    id: 'VE-06',
-    name: "Citadine d'occasion",
-    usage: 'Cinq ans en climat chaud, rachetée de seconde main.',
-    body: 'citadine',
-    paint: '#b3262e',
-    input: { chemistry: 'LMO', cycle_count: 1300, battery_age_days: 2000, total_energy_throughput_kwh: energy(1300, 45), pack_capacity_kwh: 45, avg_ambient_temp_c: 33, avg_depth_of_discharge_pct: 80, fast_charge_ratio: 0.5 },
-  },
+  vehicle('compacte', 'Compacte commerciale · 2023', 'Commercial itinérant, beaucoup d’autoroute', 90_000, 'compacte', '#2f5fa8', 'NMC', 64, 250, 1000, 14, 55, 0.35),
+  vehicle('berline-vtc', 'Berline VTC · 2021', 'Recharge rapide tous les jours', 300_000, 'berline', '#4b5566', 'LFP', 60, 830, 2000, 17, 80, 0.7),
+  vehicle('fourgon', 'Fourgon de livraison · 2020', 'Tournées quotidiennes, décharges profondes', 290_000, 'fourgon', '#e3e7ee', 'LFP', 70, 1300, 2100, 20, 90, 0.4),
+  vehicle('taxi', 'Taxi · 2021', 'Service de jour, recharge en station', 170_000, 'taxi', '#d9a11e', 'LMO', 40, 700, 1800, 22, 80, 0.5),
+  vehicle('suv', 'SUV de service · 2021', 'Technicien d’astreinte, région chaude', 280_000, 'suv', '#3d7a5c', 'NCA', 85, 700, 1900, 30, 80, 0.6),
+  vehicle('camion', 'Camion de messagerie · 2020', 'Jour et nuit, recharge rapide', 500_000, 'camion', '#b3262e', 'NMC', 95, 2100, 2200, 32, 95, 0.85),
 ]
+
+/** Type du véhicule sans l'année, pour les étiquettes de la scène. */
+export function shortName(v: Vehicle): string {
+  return v.name.split(' · ')[0]
+}

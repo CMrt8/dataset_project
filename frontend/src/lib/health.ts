@@ -8,8 +8,9 @@ export const HEALTH_COLORS = {
 } as const
 
 export const RISK_META: Record<FailureRisk, { label: string; color: string; hint: string }> = {
-  Low: { label: 'Risque faible', color: HEALTH_COLORS.good, hint: 'Batterie saine, usage nominal.' },
-  Medium: { label: 'Risque modéré', color: HEALTH_COLORS.mid, hint: 'Surveiller la dégradation.' },
+  // Le modèle V1 (Fabian) est binaire : « Low » = pas de risque, « Medium » = à risque.
+  Low: { label: 'Pas de risque', color: HEALTH_COLORS.good, hint: 'Batterie saine, usage nominal.' },
+  Medium: { label: 'À risque', color: HEALTH_COLORS.bad, hint: 'Risque de casse : surveiller la batterie de près.' },
   High: { label: 'Risque élevé', color: HEALTH_COLORS.bad, hint: 'Fin de vie proche ou atteinte.' },
 }
 

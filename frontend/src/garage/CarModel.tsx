@@ -1,132 +1,154 @@
 /**
- * Voiture réaliste de la vue voiture.
+ * Véhicules de la vue voiture.
  *
- * Modèle : « CarConcept », Khronos glTF Sample Assets
- *   https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
- *   Licence CC BY 4.0 — © 2024 Darmstadt Graphics Group GmbH, modèle et textures Eric Chadwick,
- *   d'après un modèle CC0 de « Unity Fan ».
- * Aucune marque de constructeur automobile. Les logos Khronos (marque déposée, hors licence CC BY)
- * ont été retirés du fichier : plaque d'immatriculation, flancs des pneus, emblème du volant.
+ * Modèles : « Car Kit » 3.1 de Kenney (www.kenney.nl/assets/car-kit), licence CC0, sans marque de constructeur.
+ * Six fichiers copiés tels quels dans public/garage/kenney/ (environ 2 000 triangles chacun), avec leur
+ * palette partagée Textures/colormap.png.
  *
- * Fichier public/garage/car-concept.glb, préparé avec gltf-transform 4 (3/12/2026) : intérieur caché,
- * essuie-glaces, pédales et étriers retirés, maillages fusionnés par matériau (≈ 20 draw calls par voiture
- * au lieu de 71), géométrie simplifiée (≈ 25 k triangles au lieu de 213 k), textures 1024 px en WebP,
- * compression meshopt. 11,8 Mo → 684 ko.
- *
- * Un seul chargement pour toute la flotte : chaque voiture clone la scène et ses deux matériaux de peinture.
+ * Le kit est stylisé : chaque triangle prend sa couleur dans une case de la palette (8 colonnes × 4 lignes).
+ * On s'en sert pour séparer la carrosserie, le bas de caisse, le vitrage et les feux du reste (pneus, jantes),
+ * puis on leur donne les matériaux du site : peinture vernie à la couleur du véhicule, verre sombre, feux lumineux.
  */
 import { useEffect, useMemo } from 'react'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
-import type { BodyType } from './fleet'
+import type { ModelKey } from './fleet'
 
-export const CAR_URL = '/garage/car-concept.glb'
+/** Mise à l'échelle commune : le kit est dessiné « jouet », 1,5 m de large. */
+const SCALE = 1.36
 
-/** Dimensions du modèle d'origine (mètres) : il pointe vers +z, centre en z = 0,24. */
-const MODEL = { length: 4.36, height: 1.15, zCenter: 0.24 }
-
-/**
- * Une seule silhouette pour toute la flotte : on l'adapte au gabarit par une mise à l'échelle légère
- * (citadine plus courte, SUV et utilitaire plus hauts).
- */
-export const BODY_SCALE: Record<BodyType, [number, number, number]> = {
-  citadine: [0.9, 0.98, 0.84],
-  berline: [1, 1, 1.05],
-  suv: [1.04, 1.16, 1.08],
-  utilitaire: [1.06, 1.3, 1.16],
+interface ModelSpec {
+  url: string
+  /** Dimensions du fichier d'origine (mètres), avant mise à l'échelle. */
+  length: number
+  height: number
 }
 
-export function carHeight(body: BodyType): number {
-  return MODEL.height * BODY_SCALE[body][1]
+const MODELS: Record<ModelKey, ModelSpec> = {
+  berline: { url: '/garage/kenney/sedan.glb', length: 2.55, height: 1.3 },
+  compacte: { url: '/garage/kenney/hatchback-sports.glb', length: 2.85, height: 1.1 },
+  taxi: { url: '/garage/kenney/taxi.glb', length: 2.75, height: 1.5 },
+  suv: { url: '/garage/kenney/suv.glb', length: 2.55, height: 1.3 },
+  fourgon: { url: '/garage/kenney/van.glb', length: 2.75, height: 1.35 },
+  camion: { url: '/garage/kenney/delivery.glb', length: 3.25, height: 1.65 },
 }
 
-export function carLength(body: BodyType): number {
-  return MODEL.length * BODY_SCALE[body][2]
+export const CAR_WIDTH = 1.5 * SCALE
+
+export function carHeight(model: ModelKey): number {
+  return MODELS[model].height * SCALE
 }
 
-const PAINT_MATERIALS = new Set(['Paint 1 Carmine', 'Paint 2 Carmine'])
+export function carLength(model: ModelKey): number {
+  return MODELS[model].length * SCALE
+}
 
-/**
- * Vitrage partagé par toute la flotte. Le verre d'origine utilise la transmission, qui oblige three.js
- * à rendre la scène une deuxième fois : trop cher sur mobile. Un verre teinté semi-transparent suffit vu de haut.
- */
+/** Verre teinté opaque, partagé par toute la flotte : les modèles n'ont pas d'habitacle. */
 const GLASS = new THREE.MeshPhysicalMaterial({
-  name: 'Glass (teinté)',
+  name: 'Vitrage',
   color: '#0b1119',
   roughness: 0.06,
   metalness: 0,
-  transparent: true,
-  opacity: 0.62,
-  envMapIntensity: 1.6,
+  clearcoat: 1,
+  clearcoatRoughness: 0.04,
+  envMapIntensity: 1.8,
+  side: THREE.DoubleSide,
 })
 
-/** Plaque générique avec l'identifiant de la voiture, à la place du logo du modèle d'origine. */
-function makePlate(text: string): THREE.CanvasTexture {
-  const c = document.createElement('canvas')
-  c.width = 512
-  c.height = 128
-  const g = c.getContext('2d')!
-  g.fillStyle = '#f2f4f7'
-  g.fillRect(0, 0, 512, 128)
-  g.fillStyle = '#1f4fa8'
-  g.fillRect(0, 0, 46, 128)
-  g.fillRect(466, 0, 46, 128)
-  g.strokeStyle = '#111'
-  g.lineWidth = 6
-  g.strokeRect(3, 3, 506, 122)
-  g.fillStyle = '#111'
-  g.font = '700 76px "JetBrains Mono", ui-monospace, monospace'
-  g.textAlign = 'center'
-  g.textBaseline = 'middle'
-  g.fillText(text, 256, 68)
-  const t = new THREE.CanvasTexture(c)
-  t.colorSpace = THREE.SRGBColorSpace
-  t.flipY = false // convention des UV glTF
-  return t
+/** Phares : blanc chaud lumineux, à la place des blocs jaunes du kit. */
+const HEADLIGHT = new THREE.MeshStandardMaterial({ name: 'Phares', color: '#fff4dc', emissive: '#fff1d0', emissiveIntensity: 1.6, roughness: 0.3 })
+const TAILLIGHT = new THREE.MeshStandardMaterial({ name: 'Feux arrière', color: '#7a0d12', emissive: '#ff2a2a', emissiveIntensity: 1.4, roughness: 0.3 })
+
+const LOWER_TINT = new THREE.Color('#15181e')
+
+const PAINT = 0
+const GLAZING = 1
+const OTHER = 2
+const LOWER = 3
+const FRONT_LIGHT = 4
+const REAR_LIGHT = 5
+const ROLES = 6
+
+/** Rôle d'un triangle d'après la case de palette où tombe le centre de ses UV. */
+function roleOf(u: number, v: number): number {
+  const col = Math.min(7, Math.floor(u * 8))
+  const row = Math.min(3, Math.floor(v * 4))
+  if (row === 1) return PAINT
+  if (row === 2 && col === 3) return LOWER
+  if (row === 3) {
+    if (col === 0) return GLAZING
+    if (col === 1) return FRONT_LIGHT
+    if (col === 2) return REAR_LIGHT
+  }
+  return OTHER
 }
 
-export function CarModel({ body, paint, plate }: { body: BodyType; paint: string; plate: string }) {
-  const { scene } = useGLTF(CAR_URL, false, true)
+/**
+ * Réordonne les triangles d'une géométrie en groupes, un par rôle,
+ * pour pouvoir donner un matériau à chacun. Fait une fois par fichier, partagé entre les véhicules.
+ */
+function splitByRole(source: THREE.BufferGeometry): THREE.BufferGeometry {
+  const geometry = source.index ? source.toNonIndexed() : source.clone()
+  geometry.deleteAttribute('tangent')
+  const uv = geometry.getAttribute('uv')
+  const count = uv.count / 3
+  const buckets: number[][] = Array.from({ length: ROLES }, () => [])
+  for (let t = 0; t < count; t++) {
+    const i = t * 3
+    const u = (uv.getX(i) + uv.getX(i + 1) + uv.getX(i + 2)) / 3
+    const v = (uv.getY(i) + uv.getY(i + 1) + uv.getY(i + 2)) / 3
+    buckets[roleOf(u, v)].push(i, i + 1, i + 2)
+  }
+  geometry.setIndex(buckets.flat())
+  let start = 0
+  for (let role = 0; role < ROLES; role++) {
+    // Pas de groupe vide : il coûterait un appel de dessin pour rien.
+    if (buckets[role].length > 0) geometry.addGroup(start, buckets[role].length, role)
+    start += buckets[role].length
+  }
+  return geometry
+}
+
+const splitCache = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>()
+
+export function CarModel({ model, paint }: { model: ModelKey; paint: string }) {
+  const { scene } = useGLTF(MODELS[model].url)
 
   const { object, owned } = useMemo(() => {
     const object = scene.clone(true)
-    const owned: { dispose: () => void }[] = []
-    const paints = new Map<THREE.Material, THREE.Material>()
+    const paintMaterial = new THREE.MeshPhysicalMaterial({
+      name: 'Peinture',
+      color: paint,
+      metalness: 0.45,
+      roughness: 0.34,
+      clearcoat: 1,
+      clearcoatRoughness: 0.05,
+      side: THREE.DoubleSide,
+    })
+    // Bas de caisse et pare-chocs : la même teinte, assombrie, à la place du gris uniforme du kit.
+    const lowerMaterial = paintMaterial.clone()
+    lowerMaterial.name = 'Bas de caisse'
+    lowerMaterial.color.lerp(LOWER_TINT, 0.5)
+    lowerMaterial.roughness = 0.5
+    lowerMaterial.clearcoat = 0.4
     object.traverse((o) => {
       const mesh = o as THREE.Mesh
       if (!mesh.isMesh) return
-      const mat = mesh.material as THREE.MeshPhysicalMaterial
-      if (PAINT_MATERIALS.has(mat.name)) {
-        let m = paints.get(mat) as THREE.MeshPhysicalMaterial | undefined
-        if (!m) {
-          m = mat.clone()
-          // Peinture d'origine 100 % métallique : sa couleur ne vient que des reflets. Vernis métallisé plus lisible.
-          m.color.set(paint)
-          m.metalness = 0.45
-          m.roughness = 0.34
-          m.clearcoat = 1
-          m.clearcoatRoughness = 0.05
-          paints.set(mat, m)
-          owned.push(m)
-        }
-        mesh.material = m
-      } else if (mat.name === 'Glass') {
-        mesh.material = GLASS
-      } else if (mat.name === 'License') {
-        const m = mat.clone()
-        m.map = makePlate(plate)
-        m.color.set('#ffffff')
-        owned.push(m, m.map)
-        mesh.material = m
+      let split = splitCache.get(mesh.geometry)
+      if (!split) {
+        split = splitByRole(mesh.geometry)
+        splitCache.set(mesh.geometry, split)
       }
+      // Le matériau d'origine (palette du kit) reste pour pneus, jantes, bas de caisse et feux.
+      mesh.material = [paintMaterial, GLASS, mesh.material as THREE.Material, lowerMaterial, HEADLIGHT, TAILLIGHT]
+      mesh.geometry = split
     })
-    return { object, owned }
-  }, [scene, paint, plate])
+    return { object, owned: [paintMaterial, lowerMaterial] }
+  }, [scene, paint])
 
-  useEffect(() => () => owned.forEach((o) => o.dispose()), [owned])
+  useEffect(() => () => owned.forEach((m) => m.dispose()), [owned])
 
-  const [sx, sy, sz] = BODY_SCALE[body]
-  return <primitive object={object} scale={[sx, sy, sz]} position={[0, 0, -MODEL.zCenter * sz]} />
+  return <primitive object={object} scale={SCALE} />
 }
 
-useGLTF.preload(CAR_URL, false, true)
+for (const spec of Object.values(MODELS)) useGLTF.preload(spec.url)

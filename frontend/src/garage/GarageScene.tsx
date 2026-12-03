@@ -1,6 +1,6 @@
 /**
- * Parking 3D de la vue voiture : voitures réalistes (CarModel, modèle CC BY 4.0, voir CarModel.tsx),
- * halo au sol et batterie sous plancher colorés selon le SOH prédit.
+ * Parking 3D de la vue voiture : véhicules professionnels (CarModel, kit CC0, voir CarModel.tsx),
+ * place au sol et batterie sous plancher colorées selon le risque de casse prédit.
  * Un clic (ou un tap) sur une voiture la sélectionne.
  */
 import { Suspense, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
@@ -10,17 +10,15 @@ import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
 import * as THREE from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import type { FailureRisk, PredictionResponse } from '../api/types'
-import { fmtInt, sohColor } from '../lib/health'
+import { fmtInt, riskMeta } from '../lib/health'
 import { useAdaptiveQuality } from '../lib/adaptiveQuality'
 
-import type { BodyType, Vehicle } from './fleet'
-import { CarModel, carHeight, carLength } from './CarModel'
-
-const CAR_WIDTH = 2.0
+import { shortName, type ModelKey, type Vehicle } from './fleet'
+import { CAR_WIDTH, CarModel, carHeight, carLength } from './CarModel'
 
 /** Hauteur de l'étiquette au-dessus d'une voiture. */
-function labelHeight(body: BodyType): number {
-  return carHeight(body) + 0.75
+function labelHeight(model: ModelKey): number {
+  return carHeight(model) + 0.95
 }
 
 /**
@@ -56,7 +54,7 @@ interface CarProps {
 }
 
 function Car({ vehicle, index, prediction, selected, onSelect }: CarProps) {
-  const length = carLength(vehicle.body)
+  const length = carLength(vehicle.model)
   const [x, , z] = slotPosition(index)
   const facing = index < 3 ? 0 : Math.PI // les deux rangées regardent l'allée
   const group = useRef<THREE.Group>(null)
@@ -64,9 +62,9 @@ function Car({ vehicle, index, prediction, selected, onSelect }: CarProps) {
   const halo = useRef<THREE.MeshBasicMaterial>(null)
   const [hovered, setHovered] = useState(false)
 
-  const soh = prediction?.soh_pct ?? null
   const risk: FailureRisk | null = prediction?.failure_risk ?? null
-  const health = soh === null ? '#5b6b86' : sohColor(soh)
+  // Une seule couleur par voiture : celle du risque de casse, comme dans la liste et la légende.
+  const health = risk ? riskMeta(risk).color : '#5b6b86'
 
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime
@@ -86,7 +84,7 @@ function Car({ vehicle, index, prediction, selected, onSelect }: CarProps) {
 
   return (
     <group position={[x, 0, z]} rotation-y={facing}>
-      {/* Halo de santé au sol */}
+      {/* Place colorée selon le risque de casse */}
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.012, 0]}>
         <planeGeometry args={[CAR_WIDTH + 1.3, length + 1.3]} />
         <meshBasicMaterial ref={halo} color={health} transparent opacity={0.28} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
@@ -102,7 +100,7 @@ function Car({ vehicle, index, prediction, selected, onSelect }: CarProps) {
             au lieu des ≈ 25 000 du modèle, à chaque mouvement de souris. */}
         <mesh
           visible={false}
-          position={[0, carHeight(vehicle.body) / 2, 0]}
+          position={[0, carHeight(vehicle.model) / 2, 0]}
           onClick={select}
           onPointerOver={(e) => {
             e.stopPropagation()
@@ -114,12 +112,12 @@ function Car({ vehicle, index, prediction, selected, onSelect }: CarProps) {
             document.body.style.cursor = ''
           }}
         >
-          <boxGeometry args={[CAR_WIDTH, carHeight(vehicle.body), length]} />
+          <boxGeometry args={[CAR_WIDTH, carHeight(vehicle.model), length]} />
         </mesh>
         <Suspense fallback={null}>
-          <CarModel body={vehicle.body} paint={vehicle.paint} plate={vehicle.id} />
+          <CarModel model={vehicle.model} paint={vehicle.paint} />
         </Suspense>
-        {/* Batterie sous plancher : la couleur suit le SOH */}
+        {/* Batterie sous plancher : même couleur que la place */}
         <mesh position={[0, 0.07, 0]}>
           <boxGeometry args={[CAR_WIDTH - 0.6, 0.05, length - 1.4]} />
           <meshStandardMaterial ref={battery} color="#0a0e16" emissive={health} emissiveIntensity={2.2} toneMapped={false} />
@@ -172,29 +170,75 @@ function ParkingLot() {
   )
 }
 
-/** Recadre la caméra sur la voiture sélectionnée (vol court), sans bloquer l'orbite ensuite. */
+const OVERVIEW_DIR = new THREE.Vector3(0, 0.68, 0.73).normalize()
+const OVERVIEW_TARGET = new THREE.Vector3(0, 0.3, 0)
+
+/**
+ * Distance de la caméra pour que les six places et leurs étiquettes tiennent dans le cadre,
+ * quelle que soit la forme de la zone 3D (large sur ordinateur, haute sur téléphone).
+ */
+function overviewDistance(aspect: number, fovDeg: number): number {
+  const tanV = Math.tan(THREE.MathUtils.degToRad(fovDeg) / 2)
+  const tanH = tanV * aspect
+  const fwd = OVERVIEW_DIR.clone().negate()
+  const right = new THREE.Vector3().crossVectors(fwd, THREE.Object3D.DEFAULT_UP).normalize()
+  const up = new THREE.Vector3().crossVectors(right, fwd)
+  const cam = new THREE.Vector3()
+  const rel = new THREE.Vector3()
+  const fits = (dist: number) => {
+    cam.copy(OVERVIEW_TARGET).addScaledVector(OVERVIEW_DIR, dist)
+    for (const x of [-7.7, 7.7])
+      for (const z of [-7, 7])
+        for (const y of [0, 2.6]) {
+          rel.set(x, y, z).sub(cam)
+          const depth = rel.dot(fwd)
+          // Marges : un peu d'air sur les côtés, la place des étiquettes en haut et de la légende en bas.
+          if (depth <= 0 || Math.abs(rel.dot(right)) > depth * tanH * 0.92 || Math.abs(rel.dot(up)) > depth * tanV * 0.8) return false
+        }
+    return true
+  }
+  let lo = 6
+  let hi = 90
+  for (let i = 0; i < 18; i++) {
+    const mid = (lo + hi) / 2
+    if (fits(mid)) hi = mid
+    else lo = mid
+  }
+  return hi
+}
+
+/** Cadre tout le parking, ou recadre sur le véhicule sélectionné (vol court), sans bloquer l'orbite ensuite. */
 function CameraFocus({ target }: { target: [number, number, number] | null }) {
   const controls = useThree((s) => s.controls) as unknown as OrbitControlsImpl | null
-  const camera = useThree((s) => s.camera)
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
+  const scene = useThree((s) => s.scene)
   const size = useThree((s) => s.size)
   const flyUntil = useRef(0)
   const goal = useMemo(() => new THREE.Vector3(), [])
   const goalCam = useMemo(() => new THREE.Vector3(), [])
+  const overview = useMemo(() => overviewDistance(size.width / size.height, camera.fov), [size.width, size.height, camera.fov])
 
   useEffect(() => {
     flyUntil.current = performance.now() + 1400
-  }, [target])
+  }, [target, overview])
 
   useFrame((_, d) => {
+    // Le brouillard suit la caméra : le parking reste net même vu de loin sur un écran étroit.
+    const fog = scene.fog as THREE.Fog | null
+    if (fog && controls) {
+      const dist = camera.position.distanceTo(controls.target)
+      fog.near = dist + 10
+      fog.far = dist + 42
+    }
     if (!controls || performance.now() > flyUntil.current) return
     const narrow = size.width < 640
     if (target) {
       goal.set(target[0], 0.8, target[2])
       const side = target[2] < 0 ? 1 : -1
-      goalCam.set(target[0] + 3.5, narrow ? 9 : 6.5, target[2] + side * (narrow ? 12 : 9))
+      goalCam.set(target[0] + 2.6, narrow ? 8 : 5.4, target[2] + side * (narrow ? 11 : 7.6))
     } else {
-      goal.set(0, 0, 0)
-      goalCam.set(0, narrow ? 24 : 12.5, narrow ? 24 : 15.5)
+      goal.copy(OVERVIEW_TARGET)
+      goalCam.copy(OVERVIEW_TARGET).addScaledVector(OVERVIEW_DIR, overview)
     }
     const k = 1 - Math.exp(-4 * d)
     controls.target.lerp(goal, k)
@@ -208,7 +252,7 @@ function CameraFocus({ target }: { target: [number, number, number] | null }) {
  * Place les étiquettes HTML (hors du canvas) au-dessus de chaque voiture, à chaque frame.
  * Remplace drei <Html>, qui plante au démontage du canvas avec React 19 (removeChild).
  */
-function LabelProjector({ fleet, labels }: { fleet: Vehicle[]; labels: MutableRefObject<(HTMLElement | null)[]> }) {
+function LabelProjector({ fleet, labels, selectedIndex }: { fleet: Vehicle[]; labels: MutableRefObject<(HTMLElement | null)[]>; selectedIndex: number }) {
   const camera = useThree((s) => s.camera)
   const size = useThree((s) => s.size)
   const v = useMemo(() => new THREE.Vector3(), [])
@@ -217,9 +261,11 @@ function LabelProjector({ fleet, labels }: { fleet: Vehicle[]; labels: MutableRe
       const el = labels.current[i]
       if (!el) return
       const [x, , z] = slotPosition(i)
-      v.set(x, labelHeight(vehicle.body), z).project(camera)
-      const visible = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1
+      v.set(x, labelHeight(vehicle.model), z).project(camera)
+      // Un véhicule sélectionné : seule son étiquette reste, les voisines ne débordent plus dans le cadre.
+      const visible = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 && (selectedIndex < 0 || selectedIndex === i)
       el.style.opacity = visible ? '1' : '0'
+      el.style.pointerEvents = visible ? 'auto' : 'none'
       el.style.transform = `translate(-50%, -50%) translate(${((v.x + 1) / 2) * size.width}px, ${((1 - v.y) / 2) * size.height}px)`
     })
   })
@@ -272,8 +318,8 @@ export function GarageScene({ fleet, predictions, selectedId, onSelect }: Garage
         <Preload all />
       </Suspense>
 
-      <LabelProjector fleet={fleet} labels={labels} />
-      <OrbitControls makeDefault enablePan={false} minDistance={6} maxDistance={40} minPolarAngle={0.25} maxPolarAngle={1.25} />
+      <LabelProjector fleet={fleet} labels={labels} selectedIndex={selectedIndex} />
+      <OrbitControls makeDefault enablePan={false} minDistance={6} maxDistance={80} minPolarAngle={0.25} maxPolarAngle={1.25} />
       <CameraFocus target={target} />
 
       {!quality.low && (
@@ -287,7 +333,6 @@ export function GarageScene({ fleet, predictions, selectedId, onSelect }: Garage
     <div className="pointer-events-none absolute inset-0">
       {fleet.map((vehicle, i) => {
         const p = predictions[vehicle.id]
-        const soh = p?.soh_pct ?? null
         const selected = vehicle.id === selectedId
         return (
           <button
@@ -298,13 +343,19 @@ export function GarageScene({ fleet, predictions, selectedId, onSelect }: Garage
             type="button"
             onClick={() => onSelect(vehicle.id)}
             style={{ opacity: 0 }}
-            className={`pointer-events-auto absolute left-0 top-0 whitespace-nowrap rounded-full border px-2.5 py-1 text-left font-mono text-[10px] leading-tight backdrop-blur transition-colors ${
-              selected ? 'border-accent/70 bg-ink-900/90 text-ink-100' : 'border-ink-600/70 bg-ink-900/70 text-ink-200 hover:border-accent/50'
+            className={`absolute left-0 top-0 whitespace-nowrap rounded-xl border px-2 py-1 text-center sm:px-3 sm:py-1.5 leading-tight backdrop-blur transition-[opacity,border-color,background-color] duration-200 ${
+              selected ? 'border-accent/70 bg-ink-900/90' : 'border-ink-600/70 bg-ink-900/75 hover:border-accent/50'
             }`}
           >
-            <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: soh === null ? '#5b6b86' : sohColor(soh) }} />
-            {vehicle.id}
-            <span className="ml-1.5 hidden text-ink-400 sm:inline">{p?.rul_cycles != null ? `${fmtInt.format(p.rul_cycles)} cyc.` : '…'}</span>
+            <span className="flex items-center justify-center gap-1.5 text-xs font-semibold text-ink-100 sm:text-[13px]">
+              <span className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: p?.failure_risk ? riskMeta(p.failure_risk).color : '#5b6b86' }} />
+              {/* Sur téléphone, trois étiquettes par rangée : un seul mot. */}
+              <span className="sm:hidden">{shortName(vehicle).split(' ')[0]}</span>
+              <span className="hidden sm:inline">{shortName(vehicle)}</span>
+            </span>
+            <span className="mt-0.5 hidden font-mono text-[11px] text-ink-300 sm:block">
+              {p?.rul_cycles != null ? `${fmtInt.format(p.rul_cycles)} cycles de charge` : '…'}
+            </span>
           </button>
         )
       })}

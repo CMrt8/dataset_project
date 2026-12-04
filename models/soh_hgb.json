@@ -1,0 +1,53 @@
+{
+  "target": "state_of_health_pct",
+  "features": [
+    "pack_capacity_kwh",
+    "battery_age_days",
+    "cycle_count",
+    "avg_daily_distance_km",
+    "avg_charging_power_kw",
+    "fast_charge_ratio",
+    "avg_depth_of_discharge_pct",
+    "avg_state_of_charge_pct",
+    "charge_cycles_per_month",
+    "total_energy_throughput_kwh",
+    "avg_ambient_temp_c",
+    "humidity_pct",
+    "altitude_m",
+    "voltage_avg_v",
+    "current_avg_a",
+    "charge_time_avg_min",
+    "peak_temp_during_fast_charge_c",
+    "service_count",
+    "recall_flag",
+    "days_since_service",
+    "age_days_from_dates",
+    "chemistry",
+    "manufacturer",
+    "vehicle_model",
+    "climate_zone",
+    "bms_firmware_version"
+  ],
+  "model": "HistGradientBoostingRegressor(max_iter=400, learning_rate=0.05)",
+  "excluded_leaks": [
+    "capacity_fade_pct",
+    "remaining_useful_life_cycles",
+    "failure_risk_label",
+    "degradation_category",
+    "internal_resistance_mohm"
+  ],
+  "sklearn_version": "1.9.1",
+  "pandas_version": "3.1.1",
+  "trained_at": "2026-11-30T15:07:36+00:00",
+  "n_rows": 50000,
+  "holdout_metrics": {
+    "n_train_rows": 39866,
+    "n_test_rows": 10134,
+    "n_train_batteries": 2080,
+    "n_test_batteries": 520,
+    "mae": 0.863,
+    "rmse": 1.189,
+    "r2": 0.9714,
+    "baseline_median_mae": 4.937
+  }
+}

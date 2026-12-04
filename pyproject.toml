@@ -8,11 +8,20 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.165.0",
+    "imblearn>=0.0",
     "joblib>=1.6.0",
+    "jupyter>=1.1.1",
+    "matplotlib>=3.11.2",
     "numpy>=2.5.5",
     "pandas>=3.1.2",
     "python-dateutil>=4.0.0",
+    "requests>=2.34.2",
     "scikit-learn>=1.9.1",
+    "scipy>=1.18.1",
+    "seaborn>=0.13.2",
+    "streamlit>=1.67.0",
+    "uvicorn>=0.55.0",
     "xgboost>=3.4.1",
 ]
 
@@ -22,3 +31,10 @@ dataset-project = "dataset_project:main"
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ipdb>=0.13.13",
+    "ipykernel>=7.4.0",
+    "ipython>=9.19.1",
+]

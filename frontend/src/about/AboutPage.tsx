@@ -1,5 +1,6 @@
 /**
- * Page « Découvrir le projet » : dataset, architecture, les 8 informations, les 4 modèles, limites.
+ * Page « Découvrir le projet », dans l'ordre de la présentation du 4/12/2026 : 1. projet, données et modèles ;
+ * 2. API et méthode de calcul ; 3. prochaines étapes.
  * Chiffres : reports/dataset_report.md (2/12/2026) et mesure des modèles du bucket le 3/12/2026,
  * sur les batteries de test de chaque script d'entraînement, avec seulement les 8 champs du site
  * (SOH : découpage de train_soh.py ; dégradation : 1er pli de train_degradation.py ;
@@ -59,86 +60,39 @@ export default function AboutPage() {
           </p>
         </Reveal>
 
-        {/* 1. Dataset */}
-        <Section id="dataset" index="01" title="Le dataset">
+        <PartNav />
+
+        {/* ===== Partie 1 : le projet, les données, les modèles ===== */}
+        <Part id="partie-1" number={1} title="Le projet, les données et les modèles">
+          Un jeu de données public, quatre cibles à prédire, un modèle par cible.
+        </Part>
+
+        <Section id="dataset" index="1.1" title="Le dataset">
           <p className="max-w-3xl text-ink-300">
-            « EV Battery Health &amp; Degradation » (Kaggle) : un jeu de données synthétique qui suit des batteries de voitures
+            « EV Battery Health &amp; Degradation » (Kaggle) : un jeu de données synthétique qui suit des batteries de voitures
             électriques au fil de leur vie (usage, conditions, état de santé).
           </p>
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:max-w-xl">
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <KeyNumber value={50000} label="observations" />
             <KeyNumber value={2600} label="batteries" />
+            <KeyNumber value={35} label="colonnes" />
+            <KeyNumber value={4} label="cibles à prédire" />
           </div>
-        </Section>
-
-        {/* 2. Architecture */}
-        <Section id="architecture" index="02" title="Architecture">
-          <p className="max-w-3xl text-ink-300">
-            Tout tourne sur Google Cloud. Le site et l'API sont deux services Cloud Run séparés ; les modèles entraînés sont des fichiers
-            stockés dans un bucket.
+          <h4 className="mt-8 text-lg font-semibold text-ink-100">Cinq types de données</h4>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-300">
+            Sur les 35 colonnes, 29 décrivent la batterie et son usage. Ce sont des données qu'un véhicule connaît déjà : relevés du
+            BMS (le système de gestion de la batterie) et de ses capteurs, fiche du constructeur, carnet d'entretien. Ouvrez un type
+            pour voir ses colonnes.
           </p>
-          <ArchitectureDiagram />
-          <div className="mt-6 grid gap-4 text-sm text-ink-300 md:grid-cols-2">
-            <div className="rounded-xl border border-ink-700/60 bg-ink-900/50 p-4">
-              <h3 className="font-semibold text-ink-100">Une prédiction, pas à pas</h3>
-              <ol className="mt-2 list-decimal space-y-1 pl-5">
-                <li>Vous réglez les curseurs ou choisissez une voiture.</li>
-                <li>
-                  Le navigateur envoie les 8 informations à l'API : <Code>POST /predict</Code> pour la valeur,{' '}
-                  <Code>POST /predict/batch</Code> pour la courbe.
-                </li>
-                <li>L'API, qui a chargé les modèles du bucket au démarrage, renvoie risque, RUL et SOH.</li>
-                <li>
-                  Un modèle absent renvoie <Code>null</Code> : le site affiche « bientôt disponible » au lieu d'une fausse valeur.
-                </li>
-              </ol>
-            </div>
-            <div className="rounded-xl border border-ink-700/60 bg-ink-900/50 p-4">
-              <h3 className="font-semibold text-ink-100">Mise en ligne</h3>
-              <ul className="mt-2 list-disc space-y-1 pl-5">
-                <li>
-                  <Code>make deploy_web</Code> envoie le dossier <Code>frontend/</Code> à Cloud Build.
-                </li>
-                <li>Cloud Build compile le site (Node, Vite) et l'emballe dans une image nginx.</li>
-                <li>
-                  L'image va dans Artifact Registry, puis Cloud Run la sert sous le service <Code>datasett-web</Code>.
-                </li>
-                <li>L'API se déploie de la même façon avec <Code>make deploy</Code>.</li>
-              </ul>
-            </div>
-          </div>
-        </Section>
-
-        {/* 3. Les 8 informations */}
-        <Section id="informations" index="03" title="Les 8 informations nécessaires">
-          <p className="max-w-3xl text-ink-300">
-            C'est tout ce que l'API demande. Avec ces huit champs, le SOH est prédit aussi bien qu'avec toute la télémétrie du dataset :
-            les vingt autres colonnes n'apportent rien.
-          </p>
-          <div className="mt-6 grid gap-3 md:grid-cols-3">
-            <Origin kicker="En réalité" title="Le BMS et les capteurs du véhicule">
-              Le système de gestion de la batterie (BMS) compte les cycles et l'énergie, relève la charge minimale et maximale, la
-              température et le type de chaque recharge. La chimie et la capacité viennent de la fiche du constructeur.
-            </Origin>
-            <Origin kicker="Dans la démo" title="Saisies ou issues de scénarios">
-              Dans le cockpit, vous choisissez l'une des six voitures (profils illustratifs) puis ajustez ses réglages. Dans le
-              pack, vous réglez les curseurs ou choisissez un scénario (Neuve, Mi-vie, Usée, Fin de vie). La vue voiture utilise
-              six profils fictifs de véhicules professionnels. Pour la courbe, le site prolonge le même usage sur plusieurs points.
-            </Origin>
-            <Origin kicker="Pour l'entraînement" title="Un dataset synthétique">
-              Les modèles ont appris sur les 50 000 observations simulées du dataset : ils retrouvent les règles de son générateur, pas
-              la physique d'une vraie flotte.
-            </Origin>
-          </div>
-          <FeatureTable />
-          <p className="mt-3 text-xs text-ink-400">
-            Poids : hausse de l'erreur du modèle SOH, en points, quand on mélange la colonne au hasard (importance par permutation).
-            Pour le RUL, la chimie domine.
+          <ColumnGroups />
+          <p className="mt-3 max-w-3xl text-xs leading-relaxed text-ink-400">
+            Les 6 colonnes restantes : 2 identifiants (<Code>battery_id</Code>, <Code>observation_id</Code>) et les 4 cibles
+            (<Code>state_of_health_pct</Code>, <Code>remaining_useful_life_cycles</Code>, <Code>failure_risk_label</Code>,{' '}
+            <Code>degradation_category</Code>). Le point ambre marque les 8 informations envoyées par le site.
           </p>
         </Section>
 
-        {/* 4. Modèles */}
-        <Section id="modeles" index="04" title="Les modèles">
+        <Section id="modeles" index="1.2" title="Les modèles">
           <p className="max-w-3xl text-ink-300">
             Le dataset propose quatre cibles, une par modèle. Le MVP met en avant le risque de casse et la durée de vie restante ; le SOH
             sert d'indicateur et colore les cellules, les voitures et le paysage.
@@ -157,30 +111,98 @@ export default function AboutPage() {
           </p>
         </Section>
 
-        {/* Limites */}
-        <Section id="limites" index="05" title="Les limites, honnêtement">
+        <Section id="limites" index="1.3" title="Les limites">
           <div className="grid gap-4 md:grid-cols-2">
             <Limit title="Un dataset synthétique">
-              Les 50 000 lignes viennent d'un générateur (« fully synthetic, seed 42 »). Les scores mesurent notre capacité à
-              retrouver ses formules, pas la physique des batteries : un R² de 0,95 ne dit rien de ce qu'on obtiendrait sur une vraie
-              flotte.
+              Les 50 000 lignes viennent d'un générateur. Nos scores mesurent ce que les modèles retrouvent de ses formules, pas la
+              physique d'une vraie flotte.
             </Limit>
-            <Limit title="Un plancher de bruit d'environ 0,85 point">
-              Le SOH fluctue d'environ 0,85 point (écart-type) autour de la trajectoire de sa propre batterie. Aucun modèle ne descendra
-              sous 0,65 à 0,7 point d'erreur.
+            <Limit title="Un plancher de bruit">
+              Le SOH fluctue d'environ 0,85 point autour de la trajectoire de chaque batterie : aucun modèle ne descendra sous 0,65 à
+              0,7 point d'erreur.
             </Limit>
-            <Limit title="Deux colonnes exclues pour fuite">
-              <Code>capacity_fade_pct</Code> vaut exactement 100 − SOH. <Code>internal_resistance_mohm</Code> est calculée à partir
-              du SOH par le générateur, et personne ne la connaît pour sa propre voiture. Un modèle qui s'en sert brille à
-              l'entraînement, puis s'effondre derrière l'API.
+            <Limit title="Résistance interne : décision en cours">
+              <Code>capacity_fade_pct</Code> vaut exactement 100 − SOH : elle est exclue. <Code>internal_resistance_mohm</Code> dépend
+              aussi du SOH ; nous avons choisi de la garder pour l'instant, et des études sont en cours pour trancher.
             </Limit>
-            <Limit title="Ce que les données ne disent pas">
-              86 % de l'écart de vitesse de vieillissement entre deux batteries vient d'un « facteur qualité » propre à chacune, absent
-              des colonnes. Deux voitures au profil identique peuvent vieillir différemment.
+            <Limit title="Ce que les colonnes ne disent pas">
+              86 % de l'écart de vitesse de vieillissement entre deux batteries vient d'un facteur propre à chacune, absent des colonnes.
             </Limit>
           </div>
+        </Section>
+
+        {/* ===== Partie 2 : l'API et la méthode de calcul ===== */}
+        <Part id="partie-2" number={2} title="L'API et la méthode de calcul">
+          Comment une question posée dans le site devient une prédiction.
+        </Part>
+
+        <Section id="architecture" index="2.1" title="L'API et son architecture">
+          <p className="max-w-3xl text-ink-300">
+            Tout tourne sur Google Cloud. Le site et l'API sont deux services Cloud Run séparés ; les modèles entraînés sont des fichiers
+            stockés dans un bucket.
+          </p>
+          <ArchitectureDiagram />
+          <div className="mt-6 grid gap-4 text-sm text-ink-300 md:grid-cols-2">
+            <div className="rounded-xl border border-ink-700/60 bg-ink-900/50 p-4">
+              <h4 className="font-semibold text-ink-100">Trois routes</h4>
+              <ul className="mt-2 space-y-1.5">
+                <li>
+                  <Code>GET /health</Code> : l'état de chaque modèle, lu en direct par cette page.
+                </li>
+                <li>
+                  <Code>POST /predict</Code> : une batterie, quatre prédictions.
+                </li>
+                <li>
+                  <Code>POST /predict/batch</Code> : plusieurs batteries en un seul appel (la courbe, la vue voiture).
+                </li>
+              </ul>
+            </div>
+            <div className="rounded-xl border border-ink-700/60 bg-ink-900/50 p-4">
+              <h4 className="font-semibold text-ink-100">Mise en ligne</h4>
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                <li>
+                  <Code>make deploy_web</Code> envoie le dossier <Code>frontend/</Code> à Cloud Build.
+                </li>
+                <li>Cloud Build compile le site (Node, Vite) et l'emballe dans une image nginx.</li>
+                <li>
+                  L'image va dans Artifact Registry, puis Cloud Run la sert sous le service <Code>datasett-web</Code>.
+                </li>
+                <li>L'API se déploie de la même façon avec <Code>make deploy</Code>.</li>
+              </ul>
+            </div>
+          </div>
+        </Section>
+
+        <Section id="informations" index="2.2" title="La méthode de calcul">
+          <p className="max-w-3xl text-ink-300">
+            Le site envoie 8 données de base. Les autres colonnes dont les modèles ont besoin sont imputées ensuite, côté API.
+          </p>
+          <div className="mt-6 rounded-xl border border-ink-700/60 bg-ink-900/50 p-4 text-sm text-ink-300">
+            <h4 className="font-semibold text-ink-100">Une prédiction, pas à pas</h4>
+            <ol className="mt-2 list-decimal space-y-1 pl-5">
+              <li>Vous choisissez une voiture ou réglez les curseurs.</li>
+              <li>Le site envoie à l'API les 8 données de base.</li>
+              <li>
+                Les colonnes restantes sont imputées : remplacées par leur valeur médiane, ou traitées comme manquantes selon le
+                modèle.
+              </li>
+              <li>Les modèles répondent : risque de casse, durée de vie restante, santé.</li>
+              <li>
+                Un modèle absent renvoie <Code>null</Code> : le site affiche « bientôt disponible » au lieu d'une fausse valeur.
+              </li>
+            </ol>
+          </div>
+          <h4 className="mt-8 text-lg font-semibold text-ink-100">Les 8 données de base</h4>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-300">
+            C'est tout ce que l'API demande. Chacune pèse plus ou moins lourd dans la prédiction du SOH.
+          </p>
+          <FeatureTable />
+          <p className="mt-3 text-xs text-ink-400">
+            Poids : hausse de l'erreur du modèle SOH, en points, quand on mélange la colonne au hasard (importance par permutation).
+            Pour le RUL, la chimie domine.
+          </p>
           <div className="mt-4 rounded-2xl border border-ink-700/60 bg-ink-900/40 p-5 text-sm text-ink-300">
-            <h3 className="font-semibold text-ink-100">Rester dans le domaine des données</h3>
+            <h4 className="font-semibold text-ink-100">Rester dans le domaine des données</h4>
             <p className="mt-2">Les curseurs de capacité sont bornés selon la chimie, aux plages observées dans le dataset :</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {CHEMISTRIES.map((c) => (
@@ -191,6 +213,28 @@ export default function AboutPage() {
             </div>
           </div>
         </Section>
+
+        {/* ===== Partie 3 : prochaines étapes ===== */}
+        <Part id="partie-3" number={3} title="Prochaines étapes">
+          Le MVP est en ligne. Voici ce que l'équipe explore ensuite.
+        </Part>
+
+        <Reveal className="mt-8 grid gap-4 md:grid-cols-3">
+          {NEXT_STEPS.map((step, i) => (
+            <article key={step.title} className="flex flex-col rounded-2xl border border-ink-700/60 bg-ink-900/50 p-5">
+              <div className="font-mono text-xs text-discover">3.{i + 1}</div>
+              <h3 className="mt-1 text-lg font-semibold text-ink-100">{step.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-ink-300">{step.text}</p>
+              {step.points && (
+                <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink-300">
+                  {step.points.map((point) => (
+                    <li key={point}>{point}</li>
+                  ))}
+                </ul>
+              )}
+            </article>
+          ))}
+        </Reveal>
 
         <footer className="mt-16 border-t border-ink-700/60 pt-6 text-xs text-ink-400">
           <p>
@@ -355,7 +399,7 @@ function ModelCard(props: { index: number; name: string; target: string; mvp: bo
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           {props.mvp && <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.22em] text-discover">MVP</div>}
-          <h3 className="text-lg font-semibold">{props.name}</h3>
+          <h4 className="text-lg font-semibold">{props.name}</h4>
         </div>
         <StatusPill status={props.status} />
       </div>
@@ -408,7 +452,7 @@ function FeatureTable() {
           </div>
           <div className="text-sm text-ink-300">
             {f.detail}
-            <div className="mt-0.5 text-xs text-ink-400">En réalité : {f.source}</div>
+            <div className="mt-0.5 text-xs text-ink-400">Source : {f.source}</div>
           </div>
           <div className="flex items-center gap-2">
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink-700">
@@ -422,6 +466,171 @@ function FeatureTable() {
   )
 }
 
+/* ---------- Plan de la page ---------- */
+
+const PARTS: { id: string; number: number; title: string }[] = [
+  { id: 'partie-1', number: 1, title: 'Le projet, les données et les modèles' },
+  { id: 'partie-2', number: 2, title: "L'API et la méthode de calcul" },
+  { id: 'partie-3', number: 3, title: 'Prochaines étapes' },
+]
+
+/** Sommaire des trois parties. Le site est routé par ancre : on fait défiler à la main au lieu d'un lien #. */
+function PartNav() {
+  const reduce = useReducedMotion()
+  return (
+    <Reveal>
+      <nav aria-label="Sommaire" className="mt-10 grid gap-3 sm:grid-cols-3">
+        {PARTS.map((part) => (
+          <button
+            key={part.id}
+            type="button"
+            onClick={() => document.getElementById(part.id)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })}
+            className="rounded-2xl border border-ink-700/60 bg-ink-900/50 p-4 text-left transition-colors hover:border-discover/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-discover"
+          >
+            <div className="font-mono text-[10px] uppercase tracking-[0.25em] text-discover">Partie {part.number}</div>
+            <div className="mt-1 font-semibold leading-snug text-ink-100">{part.title}</div>
+          </button>
+        ))}
+      </nav>
+    </Reveal>
+  )
+}
+
+function Part({ id, number, title, children }: { id: string; number: number; title: string; children: ReactNode }) {
+  return (
+    <Reveal as="section" id={id} className="mt-24 scroll-mt-20 border-t border-discover/30 pt-10">
+      <p className="font-mono text-[11px] tracking-[0.35em] text-discover">PARTIE {number}</p>
+      <h2 className="mt-2 text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{title}</h2>
+      <p className="mt-3 max-w-3xl text-ink-300">{children}</p>
+    </Reveal>
+  )
+}
+
+/* ---------- Colonnes du dataset ---------- */
+
+/** Les 29 colonnes descriptives du dataset, rangées par type. `site` : l'une des 8 informations envoyées par le site. */
+const COLUMN_GROUPS: { title: string; source: string; columns: { name: string; label: string; site?: boolean }[] }[] = [
+  {
+    title: 'Fiche de la batterie et du véhicule',
+    source: 'Fiche du constructeur',
+    columns: [
+      { name: 'chemistry', label: 'Chimie des cellules : LFP, NMC, NCA ou LMO', site: true },
+      { name: 'pack_capacity_kwh', label: 'Capacité nominale du pack, en kWh', site: true },
+      { name: 'manufacturer', label: 'Fabricant du pack (marques fictives)' },
+      { name: 'vehicle_model', label: 'Modèle du véhicule' },
+      { name: 'bms_firmware_version', label: 'Version du logiciel du BMS' },
+      { name: 'recall_flag', label: 'Batterie visée par un rappel du constructeur (0 ou 1)' },
+    ],
+  },
+  {
+    title: 'Temps et entretien',
+    source: 'Horloge du véhicule, carnet d’entretien',
+    columns: [
+      { name: 'battery_age_days', label: 'Âge de la batterie, en jours', site: true },
+      { name: 'manufacture_date', label: 'Date de fabrication du pack' },
+      { name: 'observation_date', label: 'Date du relevé' },
+      { name: 'service_count', label: 'Nombre de passages à l’atelier' },
+      { name: 'last_service_date', label: 'Date du dernier entretien' },
+    ],
+  },
+  {
+    title: 'Usage et recharge',
+    source: 'Compteurs du BMS, historique des recharges',
+    columns: [
+      { name: 'cycle_count', label: 'Cycles de charge complets cumulés', site: true },
+      { name: 'total_energy_throughput_kwh', label: 'Énergie cumulée passée dans le pack, en kWh', site: true },
+      { name: 'avg_depth_of_discharge_pct', label: 'Profondeur de décharge moyenne par cycle, en %', site: true },
+      { name: 'fast_charge_ratio', label: 'Part des recharges faites en charge rapide, de 0 à 1', site: true },
+      { name: 'avg_state_of_charge_pct', label: 'Niveau de charge moyen, en %' },
+      { name: 'charge_cycles_per_month', label: 'Cycles de charge par mois' },
+      { name: 'avg_charging_power_kw', label: 'Puissance de recharge moyenne, en kW' },
+      { name: 'charge_time_avg_min', label: 'Durée moyenne d’une recharge, en minutes' },
+      { name: 'avg_daily_distance_km', label: 'Distance parcourue par jour, en km' },
+    ],
+  },
+  {
+    title: 'Mesures électriques et thermiques',
+    source: 'Capteurs du pack',
+    columns: [
+      { name: 'voltage_avg_v', label: 'Tension moyenne du pack, en volts' },
+      { name: 'current_avg_a', label: 'Courant moyen, en ampères' },
+      { name: 'internal_resistance_mohm', label: 'Résistance interne, en milliohms (monte avec l’usure)' },
+      { name: 'peak_temp_during_fast_charge_c', label: 'Pic de température des cellules en charge rapide, en °C' },
+      { name: 'capacity_fade_pct', label: 'Perte de capacité cumulée, en % (égale à 100 − SOH)' },
+    ],
+  },
+  {
+    title: 'Climat et environnement',
+    source: 'Sondes extérieures, localisation',
+    columns: [
+      { name: 'avg_ambient_temp_c', label: 'Température ambiante moyenne, en °C', site: true },
+      { name: 'climate_zone', label: 'Zone climatique (froide, tempérée, aride, tropicale, mixte)' },
+      { name: 'humidity_pct', label: 'Humidité relative moyenne, en %' },
+      { name: 'altitude_m', label: 'Altitude, en mètres' },
+    ],
+  },
+]
+
+function ColumnGroups() {
+  return (
+    <div className="mt-4 space-y-2">
+      {COLUMN_GROUPS.map((group) => (
+        <details key={group.title} className="group rounded-2xl border border-ink-700/60 bg-ink-900/50 open:bg-ink-900/70">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-discover [&::-webkit-details-marker]:hidden">
+            <div>
+              <div className="font-semibold text-ink-100">{group.title}</div>
+              <div className="text-xs text-ink-400">{group.source}</div>
+            </div>
+            <div className="flex shrink-0 items-center gap-3">
+              <span className="rounded-full border border-ink-600/70 bg-ink-800/60 px-2.5 py-0.5 font-mono text-xs text-ink-200">
+                {group.columns.length} colonnes
+              </span>
+              <span aria-hidden className="font-mono text-lg leading-none text-ink-400 transition-transform group-open:rotate-90">
+                ›
+              </span>
+            </div>
+          </summary>
+          <ul className="grid gap-x-6 gap-y-2.5 border-t border-ink-700/60 px-4 py-4 sm:grid-cols-2">
+            {group.columns.map((column) => (
+              <li key={column.name} className="flex items-start gap-2.5 text-sm">
+                <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${column.site ? 'bg-discover' : 'bg-ink-600'}`} />
+                <span>
+                  <span className="font-mono text-[12px] text-ink-100">{column.name}</span>
+                  {column.site && <span className="sr-only"> (envoyée par le site)</span>}
+                  <span className="block text-ink-300">{column.label}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ))}
+    </div>
+  )
+}
+
+/* ---------- Prochaines étapes ---------- */
+
+const NEXT_STEPS: { title: string; text: string; points?: string[] }[] = [
+  {
+    title: 'Explorer de nouveaux jeux de données',
+    text: "Le dataset actuel est synthétique : nos scores disent ce que les modèles retrouvent de son générateur. D'autres jeux de données permettront de voir s'ils tiennent au-delà.",
+  },
+  {
+    title: 'Utiliser les séries temporelles',
+    text: "Chaque batterie est relevée une vingtaine de fois au fil de sa vie, mais chaque relevé est aujourd'hui jugé seul. Suivre une même batterie dans le temps permettrait d'estimer sa propre vitesse d'usure, ce facteur que les colonnes ne donnent pas, et d'affiner la durée de vie restante.",
+  },
+  {
+    title: 'Retravailler les modèles',
+    text: 'Des modèles plus légers et plus justes, par quatre pistes.',
+    points: [
+      'Réduire les colonnes en entrée à celles qui comptent vraiment, pour des modèles plus rapides.',
+      "Réduction de dimension (PCA) : condenser les colonnes en gardant l'information.",
+      'Un modèle par chimie : la chimie fixe la vitesse de perte, de 0,70 point par 100 cycles en LFP à 1,92 en LMO.',
+      'À évaluer : deep learning et apprentissage non supervisé.',
+    ],
+  },
+]
+
 /* ---------- Divers ---------- */
 
 function Section({ id, index, title, children }: { id: string; index: string; title: string; children: ReactNode }) {
@@ -429,7 +638,7 @@ function Section({ id, index, title, children }: { id: string; index: string; ti
     <Reveal as="section" id={id} className="mt-16 scroll-mt-20">
       <div className="mb-4 flex items-baseline gap-3">
         <span className="font-mono text-xs text-discover">{index}</span>
-        <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h2>
+        <h3 className="text-xl font-semibold tracking-tight sm:text-2xl">{title}</h3>
       </div>
       {children}
     </Reveal>
@@ -478,20 +687,10 @@ function KeyNumber({ value, label }: { value: number; label: string }) {
   )
 }
 
-function Origin({ kicker, title, children }: { kicker: string; title: string; children: ReactNode }) {
-  return (
-    <div className="rounded-2xl border border-ink-700/60 bg-ink-900/50 p-4">
-      <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-discover">{kicker}</div>
-      <h3 className="mt-1 font-semibold text-ink-100">{title}</h3>
-      <p className="mt-2 text-sm leading-relaxed text-ink-300">{children}</p>
-    </div>
-  )
-}
-
 function Limit({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="rounded-2xl border border-ink-700/60 bg-ink-900/40 p-5">
-      <h3 className="font-semibold text-ink-100">{title}</h3>
+      <h4 className="font-semibold text-ink-100">{title}</h4>
       <p className="mt-2 text-sm leading-relaxed text-ink-300">{children}</p>
     </div>
   )

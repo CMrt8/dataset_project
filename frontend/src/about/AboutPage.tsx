@@ -3,7 +3,11 @@
  * Chiffres : reports/dataset_report.md (2/12/2026) et mesure des modèles du bucket le 3/12/2026,
  * sur les batteries de test de chaque script d'entraînement, avec seulement les 8 champs du site
  * (SOH : découpage de train_soh.py ; dégradation : 1er pli de train_degradation.py ;
- * RUL : train_test_split de train.py). Ne jamais arrondir un score à la hausse.
+ * RUL : train_test_split de train.py). Risque : mesure du 4/12/2026 sur les 520 batteries de test du
+ * découpage par batterie du modèle du bucket (GroupShuffleSplit 80/20, graine 42, retrouvé à l'identique
+ * d'après les médianes et moyennes du préprocesseur) : précision équilibrée 0,7507, rappel 0,5063,
+ * précision 0,9439 avec les 8 champs ; 0,9392 de précision équilibrée avec toutes ses colonnes.
+ * Ne jamais arrondir un score à la hausse.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { animate, motion, useInView, useReducedMotion } from 'framer-motion'
@@ -147,7 +151,9 @@ export default function AboutPage() {
           <p className="mt-4 max-w-3xl text-xs leading-relaxed text-ink-400">
             Scores mesurés sur des batteries absentes de l'entraînement, en ne donnant au modèle que les 8 informations envoyées par le
             site (les autres colonnes sont complétées par la médiane, comme dans l'API). Le RUL est mesuré sur le découpage de son script
-            d'entraînement, par ligne. Précision équilibrée : 1 = parfait, 0,33 = hasard sur trois classes.
+            d'entraînement, par ligne. Précision équilibrée : 1 = parfait, 0,5 = hasard sur deux classes, 0,33 sur trois. Pour le risque,
+            avec ces 8 informations, le modèle repère une batterie à risque sur deux et se trompe rarement quand il alerte (94 % de ses
+            alertes sont justes).
           </p>
         </Section>
 
@@ -188,7 +194,7 @@ export default function AboutPage() {
 
         <footer className="mt-16 border-t border-ink-700/60 pt-6 text-xs text-ink-400">
           <p>
-            Chiffres : rapport d'exploration du dataset du 2 décembre 2026 et mesures des modèles en ligne du 3 décembre 2026.
+            Chiffres : rapport d'exploration du dataset du 2 décembre 2026 et mesures des modèles en ligne des 3 et 4 décembre 2026.
           </p>
           <p className="mt-2">
             Décors 3D : ciels et textures Poly Haven (CC0) ; véhicules de la vue voiture tirés du «{' '}Car Kit{' '}» de{' '}
@@ -294,11 +300,11 @@ function StatusPill({ status }: { status: Status }) {
 const MODELS: { key: string; name: string; target: string; mvp: boolean; model: string; score: string; why: string }[] = [
   {
     key: 'failure_risk',
-    name: 'Risque de panne',
+    name: 'Risque de casse',
     target: 'failure_risk_label · à risque ou pas de risque',
     mvp: true,
-    model: 'Régression logistique, V1 à 2 classes',
-    score: 'Bientôt disponible',
+    model: 'Régression logistique à 2 classes, pondérée par classe',
+    score: 'Précision équilibrée 0,75 · 1 batterie à risque sur 2 repérée',
     why: "C'est la question la plus directe pour un conducteur : faut-il s'inquiéter de cette batterie ?",
   },
   {
@@ -308,7 +314,7 @@ const MODELS: { key: string; name: string; target: string; mvp: boolean; model: 
     mvp: true,
     model: 'Régression linéaire, 5 variables (sans la chimie)',
     score: 'Erreur moyenne de 968 cycles · R² 0,139',
-    why: 'Un premier modèle simple et lisible, posé comme référence ; la version suivante ajoute la chimie, qui explique à elle seule la majeure partie du RUL.',
+    why: "Un premier modèle simple et lisible, posé comme référence. La version suivante, un HistGradientBoosting qui ajoute la chimie, est prête dans le code mais pas encore en ligne : la chimie explique à elle seule la majeure partie du RUL.",
   },
   {
     key: 'soh',

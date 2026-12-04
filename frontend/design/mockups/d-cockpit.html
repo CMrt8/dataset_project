@@ -1,0 +1,53 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>D · Minimal EV — cockpit</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{background:#000;color:#fff;font-family:Inter,sans-serif;overflow:hidden;position:relative}
+.dash{position:absolute;left:0;right:0;bottom:0;height:78%;background:linear-gradient(#0b0b0b,#000);border-radius:60px 60px 0 0;border-top:1px solid #1f1f1f}
+.wind{position:absolute;inset:0 0 78% 0;background:linear-gradient(#000,#0a0f14 70%,#000)}
+.wind:after{content:"";position:absolute;left:50%;bottom:0;width:120%;height:3px;margin-left:-60%;background:linear-gradient(90deg,transparent,#2a3a44,transparent)}
+.screen{position:absolute;z-index:2;left:50%;top:14%;transform:translateX(-50%);width:1180px;height:600px;background:#000;border:2px solid #1c1c1c;border-radius:18px;display:grid;grid-template-columns:1.1fr 1fr;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.9)}
+.left{position:relative;border-right:1px solid #151515;padding:34px 40px}
+.l{font-size:12px;color:#777;letter-spacing:.06em}
+.top{display:flex;justify-content:space-between;align-items:baseline}
+.kpi{margin-top:30px;display:flex;gap:44px}
+.kpi .v{white-space:nowrap;font-size:64px;font-weight:300;letter-spacing:-.03em;line-height:1}.kpi .v b{font-weight:600}
+.kpi .s{font-size:12px;color:#777;margin-top:8px}
+.good{color:#22c55e}
+.carview{position:absolute;left:40px;right:40px;bottom:36px;height:260px}
+.right{padding:34px 40px;display:flex;flex-direction:column;gap:18px}
+.seg{display:flex;border:1px solid #222;border-radius:6px;overflow:hidden}
+.seg span{flex:1;text-align:center;padding:10px 0;font-size:13px;color:#888}.seg .on{background:#fff;color:#000;font-weight:600}
+.sl{display:flex;flex-direction:column;gap:8px}
+.sl .h{display:flex;justify-content:space-between;font-size:13px}.sl .h b{font-weight:400}
+.bar{height:2px;background:#222;position:relative}.bar i{position:absolute;left:0;top:0;bottom:0;background:#fff;width:var(--w)}.bar:after{content:"";position:absolute;top:50%;left:var(--w);width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #000}
+.foot{margin-top:auto;display:flex;justify-content:space-between;font-size:12px;color:#555}
+.wheel{position:absolute;z-index:1;left:50%;bottom:-300px;width:640px;height:640px;margin-left:-320px;border:34px solid #0f0f0f;border-radius:50%;box-shadow:0 0 0 1px #262626,inset 0 0 0 1px #262626}
+</style></head><body>
+<div class="wind"></div><div class="dash"></div>
+<div class="screen">
+ <div class="left">
+  <div class="top"><span class="l">NMC · 75 kWh · BAT-01742</span><span class="l">Simulation locale</span></div>
+  <div class="kpi"><div><div class="v"><b>90,6</b> %</div><div class="s">État de santé</div></div><div><div class="v">560</div><div class="s">Cycles restants · ≈ 1,9 an</div></div><div><div class="v good">Faible</div><div class="s">Risque de panne</div></div></div>
+  <svg class="carview" viewBox="0 0 560 260">
+   <rect x="40" y="30" width="480" height="200" rx="70" fill="#0a0a0a" stroke="#333" stroke-width="2"/>
+   <rect x="110" y="60" width="340" height="140" rx="20" fill="#070b08" stroke="#22c55e" stroke-opacity=".5"/>
+   <g fill="#22c55e"><rect x="122" y="72" width="36" height="52" rx="4"/><rect x="164" y="72" width="36" height="52" rx="4"/><rect x="206" y="72" width="36" height="52" rx="4"/><rect x="248" y="72" width="36" height="52" rx="4"/><rect x="290" y="72" width="36" height="52" rx="4"/><rect x="332" y="72" width="36" height="52" rx="4"/><rect x="374" y="72" width="36" height="52" rx="4" fill="#f59e0b"/><rect x="416" y="72" width="22" height="52" rx="4" fill="#f59e0b"/>
+   <rect x="122" y="136" width="36" height="52" rx="4"/><rect x="164" y="136" width="36" height="52" rx="4"/><rect x="206" y="136" width="36" height="52" rx="4"/><rect x="248" y="136" width="36" height="52" rx="4"/><rect x="290" y="136" width="36" height="52" rx="4"/><rect x="332" y="136" width="36" height="52" rx="4" fill="#f59e0b"/><rect x="374" y="136" width="36" height="52" rx="4" fill="#f59e0b"/><rect x="416" y="136" width="22" height="52" rx="4" fill="#f59e0b"/></g>
+   <rect x="60" y="40" width="40" height="34" rx="6" fill="#161616"/><rect x="460" y="40" width="40" height="34" rx="6" fill="#161616"/><rect x="60" y="186" width="40" height="34" rx="6" fill="#161616"/><rect x="460" y="186" width="40" height="34" rx="6" fill="#161616"/>
+   <text x="280" y="250" text-anchor="middle" fill="#555" font-size="12" font-family="Inter">Vue du pack · cellules par état</text>
+  </svg>
+ </div>
+ <div class="right">
+  <div class="l">Chimie</div><div class="seg"><span>LFP</span><span class="on">NMC</span><span>NCA</span><span>LMO</span></div>
+  <div class="sl"><div class="h"><span>Cycles de charge</span><b>500</b></div><div class="bar" style="--w:17%"><i></i></div></div>
+  <div class="sl"><div class="h"><span>Âge</span><b>700 j</b></div><div class="bar" style="--w:32%"><i></i></div></div>
+  <div class="sl"><div class="h"><span>Énergie transitée</span><b>28 000 kWh</b></div><div class="bar" style="--w:14%"><i></i></div></div>
+  <div class="sl"><div class="h"><span>Température ambiante</span><b>22 °C</b></div><div class="bar" style="--w:58%"><i></i></div></div>
+  <div class="sl"><div class="h"><span>Profondeur de décharge</span><b>65 %</b></div><div class="bar" style="--w:56%"><i></i></div></div>
+  <div class="sl"><div class="h"><span>Charge rapide</span><b>30 %</b></div><div class="bar" style="--w:30%"><i></i></div></div>
+  <div class="foot"><span>Modèle HGB · MAE 0,86 pt</span><span>Réinitialiser</span></div>
+ </div>
+</div>
+<div class="wheel"></div>
+</body></html>

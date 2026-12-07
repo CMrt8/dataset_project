@@ -1,7 +1,8 @@
 /**
  * Vue voiture : un parking de six véhicules professionnels. Le parking sert à comparer
  * (place colorée selon le risque de casse, cycles de charge restants) ; le panneau sert à lire
- * le véhicule choisi, avec les trois mêmes lectures que l'écran de gauche du cockpit.
+ * le véhicule choisi, avec les mêmes lectures que l'écran de gauche du cockpit, date de
+ * remplacement comprise (POST /predict/replacement, à partir du kilométrage du véhicule).
  * Les prédictions de toute la flotte viennent d'un seul appel POST /predict/batch.
  */
 import { useEffect, useMemo, useState } from 'react'
@@ -13,7 +14,7 @@ import { ApiStatus, SiteNav } from '../components/nav/SiteNav'
 import { SohGauge } from '../components/results/SohGauge'
 import { DegradationChart } from '../components/chart/DegradationChart'
 import { fmtKm } from '../cockpit/cars'
-import { HEALTH_COLORS, fmtDec, fmtInt, riskMeta } from '../lib/health'
+import { HEALTH_COLORS, fmtDec, fmtInt, replacementView, riskMeta } from '../lib/health'
 import { FLEET, type Vehicle } from './fleet'
 import { GarageScene } from './GarageScene'
 
@@ -149,7 +150,8 @@ function FleetList({ predictions, loading, onSelect }: { predictions: Record<str
 }
 
 function VehicleDetail({ vehicle, initial, onBack }: { vehicle: Vehicle; initial?: PredictionResponse; onBack: () => void }) {
-  const { result: fresh, curve, loading, error } = usePrediction(vehicle.input)
+  const { result: fresh, replacement, curve, loading, error } = usePrediction(vehicle.input, vehicle.km)
+  const rep = replacementView(replacement)
   // La prédiction de la flotte (déjà reçue) s'affiche tout de suite, en attendant la réponse dédiée.
   const result = fresh ?? initial ?? null
   const [info, setInfo] = useState(false)
@@ -217,6 +219,20 @@ function VehicleDetail({ vehicle, initial, onBack }: { vehicle: Vehicle; initial
             {RUL_INFO}
           </div>
         )}
+      </section>
+
+      <section className="glass rounded-2xl px-4 py-3.5">
+        <h3 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-400">Remplacement estimé</h3>
+        <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <span className="text-2xl font-semibold leading-none" style={{ color: rep.color }}>
+            {rep.headline}
+          </span>
+          <span className="text-sm text-ink-300">{rep.detail}</span>
+        </div>
+        {replacement?.warning && <p className="mt-2 text-xs text-ink-400">{replacement.warning}</p>}
+        <p className="mt-2 text-xs text-ink-400">
+          Mois où la santé passerait sous {EOL_SOH_PCT} % si l'usage reste le même, d'après la perte moyenne de sa chimie.
+        </p>
       </section>
 
       <section className="glass rounded-2xl px-3 py-2">

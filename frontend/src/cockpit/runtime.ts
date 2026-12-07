@@ -1,5 +1,5 @@
 import { createContext, useContext, type MutableRefObject } from 'react'
-import type { PredictionResponse } from '../api/types'
+import type { PredictionResponse, ReplacementResponse } from '../api/types'
 
 export type Phase = 'parked' | 'starting' | 'driving'
 
@@ -13,6 +13,8 @@ export interface Runtime {
   /** Vitesse simulée en km/h. */
   speed: number
   prediction: PredictionResponse | null
+  /** Date de remplacement estimée (écran de gauche). */
+  replacement: ReplacementResponse | null
   /** Couleur LED d'ambiance (hex). */
   ledColor: string
   /** Paysage courant, lissé : 0 paradis, 0.5 crépuscule, 1 enfer (voir world.ts). */

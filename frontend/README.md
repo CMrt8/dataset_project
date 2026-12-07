@@ -3,9 +3,13 @@
 Site du projet, en ligne sur Cloud Run (service `datasett-web`, URL : `make web_url`).
 Le MVP affiche les **deux modèles retenus** (décision du 2/12) : le **risque de casse**
 et la **durée de vie restante (RUL)**. Le SOH reste visible comme indicateur et
-colore les cellules, les voitures et le paysage. Tant que le modèle de risque n'est
-pas dans le bucket, l'API renvoie `failure_risk: null` et le site affiche
-« bientôt disponible ». Stack : React 19 + Vite 8 + TypeScript, react-three-fiber / drei /
+colore les cellules, les voitures et le paysage. Si le modèle de risque manque
+dans le bucket, l'API renvoie `failure_risk: null` et le site affiche
+« bientôt disponible ». Depuis le 7/12, le cockpit et la vue voiture affichent aussi la
+**date de remplacement estimée** (modèle de Raphaël, `POST /predict/replacement`) : le site
+envoie le profil plus `avg_daily_distance_km` (kilométrage du véhicule ÷ âge), l'API part du
+SOH prédit et projette la perte de sa chimie mois par mois ; hors des bornes du dataset
+(âge, kilométrage), elle répond « hors du champ ». Stack : React 19 + Vite 8 + TypeScript, react-three-fiber / drei /
 postprocessing (3D, bloom), framer-motion (animations UI), Tailwind 4, recharts.
 
 ## Les pages (routage par ancre)
@@ -15,7 +19,7 @@ postprocessing (3D, bloom), framer-motion (animations UI), Tailwind 4, recharts.
 | `#cockpit` (accueil) | cockpit 3D, décrit ci-dessous |
 | `#voitures` | vue voiture : parking de 6 véhicules professionnels (`src/garage/fleet.ts`, modèle 3D `src/garage/CarModel.tsx`). La place est colorée selon le risque de casse ; un clic sur un véhicule → risque, cycles de charge restants, santé, courbe, et profil de la batterie replié. Prédictions de la flotte en un seul `POST /predict/batch`, base d'une future vue « parc automobile » |
 | `#pack` | dashboard du pack 3D |
-| `#projet` | « Découvrir le projet » : dataset, architecture, les 8 informations et leur origine, les 4 modèles (score réel et raison du choix), limites. Le statut de chaque modèle est lu en direct sur `GET /health`. L'ancienne ancre `#apropos` y redirige |
+| `#projet` | « Découvrir le projet » : dataset, architecture, les 8 informations et leur origine, les 5 modèles (score réel et raison du choix), limites. Le statut de chaque modèle est lu en direct sur `GET /health`. L'ancienne ancre `#apropos` y redirige |
 
 Dans la navigation, Cockpit, Vue voiture et Pack 3D sont regroupés sous « Mise en situation » (bleu) ;
 « Découvrir le projet » a sa propre couleur (ambre).
@@ -138,6 +142,7 @@ L'API autorise le CORS pour toutes les origines (`allow_origins=["*"]` dans `api
 | `GET /health` | — | `{ "status": "ok", "model": "hgb-soh-v1" }` |
 | `POST /predict` | `PredictionInput` | `PredictionResponse` |
 | `POST /predict/batch` | `{ "items": PredictionInput[] }` | `{ "predictions": PredictionResponse[] }` (même ordre) |
+| `POST /predict/replacement` | `ReplacementInput` (profil + `avg_daily_distance_km`) | `ReplacementResponse` : statut, mois et dates (central, pessimiste, optimiste), courbe mois par mois |
 
 `PredictionInput` (noms identiques aux colonnes du dataset) :
 

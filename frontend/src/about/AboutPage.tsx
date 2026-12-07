@@ -8,6 +8,9 @@
  * découpage par batterie du modèle du bucket (GroupShuffleSplit 80/20, graine 42, retrouvé à l'identique
  * d'après les médianes et moyennes du préprocesseur) : précision équilibrée 0,7507, rappel 0,5063,
  * précision 0,9439 avec les 8 champs ; 0,9392 de précision équilibrée avec toutes ses colonnes.
+ * Remplacement : mesure du 7/12/2026 sur le dataset entier (pas de découpage connu pour ce modèle, score
+ * en partie en échantillon), 566 batteries vues franchir 80 %, 5 023 relevés avant le passage, SOH réel
+ * en point de départ : erreur moyenne 6,4 mois, médiane 4,9, biais −0,5, 85 % à ±12 mois.
  * Ne jamais arrondir un score à la hausse.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -94,8 +97,8 @@ export default function AboutPage() {
 
         <Section id="modeles" index="1.2" title="Les modèles">
           <p className="max-w-3xl text-ink-300">
-            Le dataset propose quatre cibles, une par modèle. Le MVP met en avant le risque de casse et la durée de vie restante ; le SOH
-            sert d'indicateur et colore les cellules, les voitures et le paysage.
+            Le dataset propose quatre cibles, une par modèle, et un cinquième modèle en déduit une date de remplacement. Le MVP met en
+            avant le risque de casse et la durée de vie restante ; le SOH sert d'indicateur et colore les cellules, les voitures et le paysage.
           </p>
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
             {MODELS.map(({ key, ...model }, i) => (
@@ -359,6 +362,15 @@ const MODELS: { key: string; name: string; target: string; mvp: boolean; model: 
     model: 'Régression linéaire, 5 variables (sans la chimie)',
     score: 'Erreur moyenne de 968 cycles · R² 0,139',
     why: "Un premier modèle simple et lisible, posé comme référence. La version suivante, un HistGradientBoosting qui ajoute la chimie, est prête dans le code mais pas encore en ligne : la chimie explique à elle seule la majeure partie du RUL.",
+  },
+  {
+    key: 'replacement',
+    name: 'Date de remplacement',
+    target: 'mois avant SOH < 80 % · à partir du SOH prédit, de la chimie, de l’âge et des km par mois',
+    mvp: false,
+    model: 'Régression linéaire par chimie (km, âge), projetée mois par mois, fourchette p10 / p90',
+    score: 'Erreur moyenne de 6,4 mois · 85 % à ±12 mois (batteries vues franchir 80 %, en échantillon)',
+    why: "Il répond à la question qui suit le RUL : quand ? La pente est celle de la chimie, décalée pour passer par la santé actuelle ; une batterie qui s'use plus vite que sa chimie sera sous-estimée, ce que les séries temporelles corrigeront.",
   },
   {
     key: 'soh',

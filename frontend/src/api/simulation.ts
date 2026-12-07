@@ -17,6 +17,9 @@ import {
   type FailureRisk,
   type PredictionInput,
   type PredictionResponse,
+  type ReplacementInput,
+  type ReplacementPoint,
+  type ReplacementResponse,
 } from './types'
 import { projectAlongUsage } from '../lib/trajectory'
 
@@ -109,6 +112,72 @@ export function deriveRisk(sohPct: number, rulCycles: number): FailureRisk {
   if (sohPct < EOL_SOH_PCT || rulCycles < 120) return 'High'
   if (sohPct < 86 || rulCycles < 400) return 'Medium'
   return 'Low'
+}
+
+const DAYS_PER_MONTH = 30.4375
+const MAX_MONTHS = 70
+const MAX_RELIABLE = 12
+
+function addMonths(day: Date, months: number): string {
+  const d = new Date(day.getFullYear(), day.getMonth() + months, 1)
+  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
+  d.setDate(Math.min(day.getDate(), last))
+  return d.toISOString().slice(0, 10)
+}
+
+/**
+ * Date de remplacement simulée : même logique que le modèle réel (projection mois par mois
+ * le long de l'usage, décalée pour passer par le SOH actuel, fourchette ±2 points à 12 mois
+ * élargie en racine du temps au-delà), mais sur le SOH simulé.
+ */
+export function simulateReplacement(input: ReplacementInput, today = new Date()): ReplacementResponse {
+  const soh0 = simulateSoh(input)
+  const base: ReplacementResponse = {
+    status: 'not_reached',
+    soh_pct: Math.round(soh0 * 10) / 10,
+    months: null,
+    months_early: null,
+    months_late: null,
+    date: null,
+    date_early: null,
+    date_late: null,
+    max_month: MAX_MONTHS,
+    data_limit_years: 6,
+    message: '',
+    warning: null,
+    curve: [],
+  }
+  if (soh0 <= EOL_SOH_PCT) return { ...base, status: 'already_below', max_month: null, message: 'Seuil déjà atteint ou dépassé.' }
+
+  const cyclesPerMonth = input.battery_age_days > 0 ? (input.cycle_count / input.battery_age_days) * DAYS_PER_MONTH : 20
+  const curve: ReplacementPoint[] = [{ month: 0, soh: soh0, soh_low: soh0, soh_high: soh0, extrapolated: false }]
+  let central: number | null = null
+  let early: number | null = null
+  let late: number | null = null
+  for (let m = 1; m <= MAX_MONTHS; m++) {
+    const soh = simulateSoh(projectAlongUsage(input, input.cycle_count + m * cyclesPerMonth))
+    const margin = 2 * Math.sqrt(Math.max(m, 1) / MAX_RELIABLE) * Math.min(1, m / MAX_RELIABLE + 0.5)
+    const low = clamp(soh - margin, 0, 100)
+    const high = clamp(soh + margin, 0, 100)
+    curve.push({ month: m, soh, soh_low: low, soh_high: high, extrapolated: m > MAX_RELIABLE })
+    if (early === null && low <= EOL_SOH_PCT) early = m
+    if (central === null && soh <= EOL_SOH_PCT) central = m
+    if (late === null && high <= EOL_SOH_PCT) late = m
+  }
+  const warning = central === null || central > MAX_RELIABLE ? 'Fourchette indicative, non validée au-delà de 12 mois.' : null
+  return {
+    ...base,
+    status: central === null ? 'not_reached' : 'reached',
+    months: central,
+    months_early: early,
+    months_late: late,
+    date: central === null ? null : addMonths(today, central),
+    date_early: early === null ? null : addMonths(today, early),
+    date_late: late === null ? null : addMonths(today, late),
+    message: central === null ? `Seuil de ${EOL_SOH_PCT} % non atteint sur ${MAX_MONTHS} mois.` : `Seuil estimé dans ${central} mois.`,
+    warning,
+    curve,
+  }
 }
 
 export function simulatePrediction(input: PredictionInput): PredictionResponse {

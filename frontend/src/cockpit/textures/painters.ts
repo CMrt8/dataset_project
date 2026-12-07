@@ -3,15 +3,16 @@
  * (lecture de la prédiction) et pour la route.
  */
 import * as THREE from 'three'
-import type { FailureRisk, PredictionResponse } from '../../api/types'
+import type { FailureRisk, PredictionResponse, ReplacementResponse } from '../../api/types'
 import { EOL_SOH_PCT, SOH_MAX, SOH_MIN } from '../../api/types'
-import { fmtDec, fmtInt, riskMeta, sohColor } from '../../lib/health'
+import { fmtDec, fmtInt, replacementView, riskMeta, sohColor } from '../../lib/health'
 
 const MONO = '"JetBrains Mono", ui-monospace, monospace'
 const SANS = '"Space Grotesk", system-ui, sans-serif'
 
 export interface ScreenState {
   prediction: PredictionResponse | null
+  replacement: ReplacementResponse | null
   /** Voiture lue, ex. « Citadine · 2021 · 110 000 km ». */
   carLabel: string
   mode: 'mock' | 'api'
@@ -84,8 +85,8 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, x: number, y: num
 }
 
 /**
- * Écran de gauche, derrière le volant : lecture seule. Trois valeurs et rien d'autre —
- * risque de casse, durée de vie restante, santé. Les réglages sont sur l'écran de droite.
+ * Écran de gauche, derrière le volant : lecture seule. Risque de casse, durée de vie restante,
+ * date de remplacement estimée (sous la durée de vie), santé. Les réglages sont sur l'écran de droite.
  */
 export function paintCluster(ctx: CanvasRenderingContext2D, s: ScreenState) {
   const W = CLUSTER_W
@@ -181,6 +182,25 @@ export function paintCluster(ctx: CanvasRenderingContext2D, s: ScreenState) {
   ctx.fillStyle = s.info ? '#dbe6ff' : '#8d9bb3'
   ctx.font = `italic 600 24px Georgia, serif`
   ctx.fillText('i', ix, iy + 8)
+
+  // ---------- Remplacement estimé, sous la durée de vie (la bulle d'explication le recouvre quand elle est ouverte). ----------
+  const rep = replacementView(s.replacement)
+  ctx.textAlign = 'left'
+  ctx.fillStyle = '#6b7891'
+  ctx.font = `500 18px ${MONO}`
+  ctx.fillText('REMPLACEMENT ESTIMÉ', x2, 330)
+  ctx.fillStyle = s.replacement ? rep.color : '#8d9bb3'
+  size = 34
+  do ctx.font = `600 ${size}px ${SANS}`
+  while (ctx.measureText(rep.headline).width > 548 && --size > 20)
+  const headW = ctx.measureText(rep.headline).width
+  ctx.fillText(rep.headline, x2, 368)
+  ctx.fillStyle = '#6b7891'
+  ctx.font = `400 20px ${SANS}`
+  // Le détail suit sur la même ligne s'il tient, sinon il passe dessous.
+  if (headW + 16 + ctx.measureText(rep.detail).width <= 548) ctx.fillText(rep.detail, x2 + headW + 16, 368)
+  else wrapText(ctx, rep.detail, x2, 398, 548, 26)
+
   if (s.info) {
     const bx = x2
     const by = 300

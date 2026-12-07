@@ -41,7 +41,7 @@ export function Cluster({ onLeaveFocus }: ClusterProps) {
     if (state.clock.elapsedTime - last.current < 1 / 24) return
     last.current = state.clock.elapsedTime
     const r = rt.current
-    paintCluster(ctx, { prediction: r.prediction, carLabel: r.carLabel, mode: r.mode, info: r.info, power: r.power })
+    paintCluster(ctx, { prediction: r.prediction, replacement: r.replacement, carLabel: r.carLabel, mode: r.mode, info: r.info, power: r.power })
     texture.needsUpdate = true
   })
   const overInfo = (e: ThreeEvent<PointerEvent>) => {

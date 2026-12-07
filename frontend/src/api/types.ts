@@ -8,6 +8,7 @@
  *   GET  /health          -> HealthResponse
  *   POST /predict         -> body: PredictionInput,   réponse: PredictionResponse
  *   POST /predict/batch   -> body: BatchInput,        réponse: BatchResponse
+ *   POST /predict/replacement -> body: ReplacementInput, réponse: ReplacementResponse
  *
  * Les noms de champs reprennent ceux du dataset Kaggle « EV Battery Health &
  * Degradation Dataset » pour éviter toute conversion côté API.
@@ -50,8 +51,7 @@ export type DegradationCategory = 'Normal' | 'Accelerated' | 'Critical'
  *
  * Chaque champ vaut `null` quand le modèle correspondant n'est pas chargé
  * (fichier absent du bucket, erreur) : son nom figure alors dans `unavailable`.
- * Au 3/12, le modèle de risque n'est pas encore dans le bucket :
- * `failure_risk` vaut toujours `null` en production.
+ * Depuis le 3/12 au soir, le modèle de risque est dans le bucket.
  */
 export interface PredictionResponse {
   /** State of Health prédit, en % (borné 55–100 dans le dataset). */
@@ -75,6 +75,51 @@ export interface BatchResponse {
   predictions: PredictionResponse[]
 }
 
+/** Entrée de la date de remplacement : le profil plus le kilométrage quotidien (colonne `avg_daily_distance_km`). */
+export interface ReplacementInput extends PredictionInput {
+  avg_daily_distance_km: number
+}
+
+/**
+ * Statut de la date de remplacement :
+ *  - reached : le seuil de 80 % est atteint dans l'horizon simulé (`months`, `date`) ;
+ *  - not_reached : pas atteint sur `max_month` mois (au plus tôt `months_early` en scénario pessimiste) ;
+ *  - already_below : la batterie est déjà sous 80 % ;
+ *  - insufficient_data : hors des bornes du dataset (âge, kilométrage) ou chimie inconnue ;
+ *  - unavailable : modèle absent côté API.
+ */
+export type ReplacementStatus = 'reached' | 'not_reached' | 'already_below' | 'insufficient_data' | 'unavailable'
+
+export interface ReplacementPoint {
+  month: number
+  soh: number
+  soh_low: number
+  soh_high: number
+  /** Au-delà de l'horizon validé (12 mois) : fourchette indicative. */
+  extrapolated: boolean
+}
+
+/** Sortie de la date de remplacement (miroir de `ReplacementResponse` dans api/fast.py). Même forme quel que soit le statut. */
+export interface ReplacementResponse {
+  status: ReplacementStatus
+  /** SOH de départ, celui prédit par le modèle SOH. */
+  soh_pct: number | null
+  /** Mois avant le seuil : scénario central, pessimiste (p10) et optimiste (p90). */
+  months: number | null
+  months_early: number | null
+  months_late: number | null
+  /** Dates ISO (AAAA-MM-JJ) correspondantes. */
+  date: string | null
+  date_early: string | null
+  date_late: string | null
+  /** Dernier mois simulable sans sortir des bornes du dataset. */
+  max_month: number | null
+  data_limit_years: number | null
+  message: string
+  warning: string | null
+  curve: ReplacementPoint[]
+}
+
 export interface HealthResponse {
   status: 'ok'
   /** Identifiant du modèle servi, ex. "hgb-soh-v1". */
@@ -95,6 +140,7 @@ export interface BatteryApiClient {
   health(): Promise<HealthResponse>
   predict(input: PredictionInput): Promise<PredictionResponse>
   predictBatch(items: PredictionInput[]): Promise<PredictionResponse[]>
+  predictReplacement(input: ReplacementInput): Promise<ReplacementResponse>
 }
 
 /** Bornes utilisées par les curseurs du front (cohérentes avec le dataset). */

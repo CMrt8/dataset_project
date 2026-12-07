@@ -5,7 +5,7 @@ import { usePrediction } from '../hooks/usePrediction'
 import { CockpitScene } from './scene/CockpitScene'
 import type { Phase, Runtime } from './runtime'
 import { CenterScreenPanel } from './CenterScreenPanel'
-import { fmtDec, fmtInt, riskMeta } from '../lib/health'
+import { fmtDec, fmtInt, replacementView, riskMeta } from '../lib/health'
 import { hellness } from './world'
 import { ApiStatus, SiteNav } from '../components/nav/SiteNav'
 import { CARS, fmtKm, isModified } from './cars'
@@ -26,10 +26,10 @@ export function CockpitView() {
   const [rulInfo, setRulInfo] = useState(false)
   /** Rappel « cliquez sur l'écran de droite », montré quelques secondes après le démarrage. */
   const [hint, setHint] = useState(false)
-  const { result, mode, error } = usePrediction(input)
+  const selected = CARS[car]
+  const { result, replacement, mode, error } = usePrediction(input, selected.km)
   const hellOverlay = useRef<HTMLDivElement>(null)
 
-  const selected = CARS[car]
   const carLabel = `${selected.name} · ${fmtKm(selected)}${isModified(selected, input) ? ' · réglages modifiés' : ''}`
 
   const runtime = useRef<Runtime>({
@@ -38,6 +38,7 @@ export function CockpitView() {
     power: 0,
     speed: 0,
     prediction: null,
+    replacement: null,
     ledColor: '#000000',
     world: 0,
     lookLocked: false,
@@ -49,10 +50,11 @@ export function CockpitView() {
 
   useEffect(() => {
     runtime.current.prediction = result
+    runtime.current.replacement = replacement
     runtime.current.carLabel = carLabel
     runtime.current.focus = focus
     runtime.current.mode = mode
-  }, [result, carLabel, focus, mode])
+  }, [result, replacement, carLabel, focus, mode])
 
   // Halo rouge pulsant sur les bords de l'écran quand on entre en enfer.
   useEffect(() => {
@@ -109,6 +111,7 @@ export function CockpitView() {
   }
 
   const risk = riskMeta(result?.failure_risk)
+  const rep = replacementView(replacement)
 
   return (
     <div className="relative h-screen w-full overflow-hidden bg-ink-950">
@@ -309,6 +312,13 @@ export function CockpitView() {
               </div>
               <div className="mt-1 text-[10px] uppercase tracking-wider text-ink-400">de santé</div>
             </div>
+          </div>
+          <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t border-ink-700/60 pt-2">
+            <span className="text-[10px] uppercase tracking-wider text-ink-400">remplacement estimé</span>
+            <span className="text-sm font-semibold" style={{ color: rep.color }}>
+              {rep.headline}
+            </span>
+            <span className="w-full text-[11px] leading-snug text-ink-300">{rep.detail}</span>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
             {(['voiture', 'reglages'] as const).map((t) => (

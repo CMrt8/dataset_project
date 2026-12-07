@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { apiClient } from '../api/client'
-import { type CurvePoint, type PredictionInput, type PredictionResponse } from '../api/types'
+import { type CurvePoint, type PredictionInput, type PredictionResponse, type ReplacementResponse } from '../api/types'
 import { projectAlongUsage } from '../lib/trajectory'
 
 // En mode API, chaque point de courbe coûte une prédiction côté serveur (~0,15 s au 3/12) :
@@ -24,24 +24,31 @@ export function buildCurveInputs(input: PredictionInput): PredictionInput[] {
 
 export interface PredictionState {
   result: PredictionResponse | null
+  /** Date de remplacement ; null tant qu'elle n'est pas reçue, ou sans kilométrage connu. */
+  replacement: ReplacementResponse | null
   curve: CurvePoint[]
   loading: boolean
   error: string | null
   mode: 'mock' | 'api'
 }
 
-export function usePrediction(input: PredictionInput): PredictionState {
+/**
+ * @param totalKm kilométrage total du véhicule : quand il est connu, la date de remplacement est
+ *   demandée en parallèle (POST /predict/replacement) avec `avg_daily_distance_km = km / âge`.
+ */
+export function usePrediction(input: PredictionInput, totalKm?: number): PredictionState {
   const [result, setResult] = useState<PredictionResponse | null>(null)
+  const [replacement, setReplacement] = useState<ReplacementResponse | null>(null)
   const [curve, setCurve] = useState<CurvePoint[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   // Clé stable : évite de relancer si l'objet change sans changement de valeur.
-  const key = useMemo(() => JSON.stringify(input), [input])
+  const key = useMemo(() => JSON.stringify({ ...input, __km: totalKm ?? null }), [input, totalKm])
 
   useEffect(() => {
     let cancelled = false
-    const parsed = JSON.parse(key) as PredictionInput
+    const { __km: km, ...parsed } = JSON.parse(key) as PredictionInput & { __km: number | null }
     const delay = apiClient.mode === 'mock' ? 0 : 180
 
     const timer = setTimeout(async () => {
@@ -51,6 +58,15 @@ export function usePrediction(input: PredictionInput): PredictionState {
       // plus lente) arrive ensuite, sans bloquer les chiffres.
       const curvePromise = apiClient.predictBatch(curveInputs)
       curvePromise.catch(() => {}) // erreur traitée plus bas
+      // Date de remplacement, en parallèle elle aussi : elle n'empêche pas les chiffres de s'afficher.
+      setReplacement(null)
+      if (km != null) {
+        const avgDaily = km / Math.max(parsed.battery_age_days, 1)
+        apiClient
+          .predictReplacement({ ...parsed, avg_daily_distance_km: Math.round(avgDaily * 10) / 10 })
+          .then((r) => !cancelled && setReplacement(r))
+          .catch(() => {}) // l'erreur de /predict suffit à signaler l'API
+      }
       try {
         const res = await apiClient.predict(parsed)
         if (cancelled) return
@@ -80,5 +96,5 @@ export function usePrediction(input: PredictionInput): PredictionState {
     }
   }, [key])
 
-  return { result, curve, loading, error, mode: apiClient.mode }
+  return { result, replacement, curve, loading, error, mode: apiClient.mode }
 }

@@ -1,4 +1,4 @@
-import { EOL_SOH_PCT, SOH_MIN, type FailureRisk } from '../api/types'
+import { EOL_SOH_PCT, SOH_MIN, type FailureRisk, type ReplacementResponse } from '../api/types'
 
 /** Couleurs de santé (vert -> orange -> rouge). */
 export const HEALTH_COLORS = {
@@ -62,6 +62,60 @@ export function sohColor(soh: number): string {
 /** Version assombrie d'une couleur hex (t = 0 inchangée, 1 = noir). */
 export function darken(hex: string, t: number): string {
   return mix(hex, '#000000', t)
+}
+
+/** « février 2030 » */
+export const fmtMonth = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' })
+
+function monthOf(iso: string | null): string {
+  return iso ? fmtMonth.format(new Date(`${iso}T12:00:00`)) : '—'
+}
+
+/** « 3 ans 2 mois », « 1 an », « 5 mois ». */
+export function monthsToText(months: number): string {
+  const y = Math.floor(months / 12)
+  const m = months % 12
+  const parts = []
+  if (y) parts.push(`${y} an${y > 1 ? 's' : ''}`)
+  if (m || !y) parts.push(`${m} mois`)
+  return parts.join(' ')
+}
+
+export interface ReplacementView {
+  /** Ce qu'on lit en premier : un mois, « Maintenant », « Pas avant … ». */
+  headline: string
+  /** Fourchette ou raison, en une phrase. */
+  detail: string
+  color: string
+}
+
+/** Lecture de la date de remplacement, y compris les statuts sans date. */
+export function replacementView(r: ReplacementResponse | null | undefined): ReplacementView {
+  if (!r) return { headline: '—', detail: 'Calcul en cours…', color: '#8d9bb3' }
+  switch (r.status) {
+    case 'reached': {
+      const months = r.months ?? 0
+      const color = months <= 12 ? HEALTH_COLORS.bad : months <= 36 ? HEALTH_COLORS.mid : HEALTH_COLORS.good
+      const range =
+        r.date_early && r.date_late
+          ? `entre ${monthOf(r.date_early)} et ${monthOf(r.date_late)}`
+          : r.date_early
+            ? `au plus tôt ${monthOf(r.date_early)}`
+            : ''
+      return { headline: monthOf(r.date), detail: `dans ${monthsToText(months)}${range ? ` · ${range}` : ''}`, color }
+    }
+    case 'not_reached': {
+      const horizon = r.max_month ? `pas avant ${monthsToText(r.max_month)}` : 'au-delà de l’horizon simulé'
+      const early = r.date_early ? ` · au plus tôt ${monthOf(r.date_early)} en scénario pessimiste` : ''
+      return { headline: r.max_month ? `> ${monthsToText(r.max_month)}` : 'Lointaine', detail: `${horizon}${early}`, color: HEALTH_COLORS.good }
+    }
+    case 'already_below':
+      return { headline: 'Maintenant', detail: `La batterie est déjà sous ${EOL_SOH_PCT} %.`, color: HEALTH_COLORS.bad }
+    case 'insufficient_data':
+      return { headline: 'Hors du champ', detail: 'Âge ou kilométrage au-delà des données du modèle.', color: '#8d9bb3' }
+    default:
+      return { headline: 'Bientôt disponible', detail: 'Le modèle de remplacement n’est pas chargé.', color: '#8d9bb3' }
+  }
 }
 
 export const fmtInt = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })

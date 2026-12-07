@@ -6,6 +6,7 @@ Contrat partagé avec le front : frontend/src/api/types.ts.
     GET  /health          -> état de l'API et de chaque modèle
     POST /predict         -> un profil de batterie, quatre prédictions
     POST /predict/batch   -> plusieurs profils (courbe de dégradation du front)
+    POST /predict/replacement -> un profil + km/jour : date de remplacement (SOH < 80 %)
     GET  /predict         -> ancienne route du Streamlit (RUL seul), conservée
 
 Lancement local :
@@ -15,11 +16,12 @@ Lancement local :
 from contextlib import asynccontextmanager
 from typing import Literal, Optional
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
-from dataset_project.predict_all import models_status, predict_all
+from dataset_project.predict_all import models_status, predict_all, predict_soh
+from dataset_project.predict_replacement import EMPTY as REPLACEMENT_EMPTY, predict_replacement_for
 
 
 @asynccontextmanager
@@ -64,6 +66,38 @@ class PredictionResponse(BaseModel):
     unavailable: list[str] = []
 
 
+class ReplacementInput(PredictionInput):
+    """Profil de batterie plus le kilométrage quotidien (colonne ``avg_daily_distance_km``)."""
+
+    avg_daily_distance_km: float = Field(ge=0)
+
+
+class ReplacementPoint(BaseModel):
+    month: int
+    soh: float
+    soh_low: float
+    soh_high: float
+    extrapolated: bool
+
+
+class ReplacementResponse(BaseModel):
+    """Date de remplacement (SOH sous 80 %). Même forme quel que soit le statut."""
+
+    status: Literal["reached", "not_reached", "already_below", "insufficient_data", "unavailable"]
+    soh_pct: Optional[float] = None
+    months: Optional[int] = None
+    months_early: Optional[int] = None
+    months_late: Optional[int] = None
+    date: Optional[str] = None
+    date_early: Optional[str] = None
+    date_late: Optional[str] = None
+    max_month: Optional[int] = None
+    data_limit_years: Optional[float] = None
+    message: str = ""
+    warning: Optional[str] = None
+    curve: list[ReplacementPoint] = []
+
+
 class BatchInput(BaseModel):
     items: list[PredictionInput]
 
@@ -95,6 +129,22 @@ def predict(item: PredictionInput):
 @app.post("/predict/batch", response_model=BatchResponse)
 def predict_batch(batch: BatchInput):
     return {"predictions": [predict_all(_profile(item)) for item in batch.items]}
+
+
+@app.post("/predict/replacement", response_model=ReplacementResponse)
+def predict_replacement_route(item: ReplacementInput):
+    """Part du SOH prédit par le modèle SOH, puis projette la perte le long de l'usage (modèle de Raphaël)."""
+    profile = _profile(item)
+    try:
+        soh_now = predict_soh(profile)
+    except Exception as exc:  # modèle SOH absent : pas de point de départ
+        return {**REPLACEMENT_EMPTY, "status": "unavailable", "message": f"Modèle SOH indisponible : {type(exc).__name__}"}
+    try:
+        return predict_replacement_for(profile, soh_now)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:  # fichiers absents du bucket, version incompatible...
+        return {**REPLACEMENT_EMPTY, "soh_pct": soh_now, "status": "unavailable", "message": f"Modèle de remplacement indisponible : {type(exc).__name__}"}
 
 
 @app.get("/predict")

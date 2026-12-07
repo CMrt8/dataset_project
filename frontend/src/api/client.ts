@@ -10,13 +10,15 @@
  * Sélection : si VITE_API_URL est définie et VITE_API_MODE !== "mock",
  * le client HTTP est utilisé ; sinon le mock.
  */
-import { simulatePrediction } from './simulation'
+import { simulatePrediction, simulateReplacement } from './simulation'
 import type {
   BatchResponse,
   BatteryApiClient,
   HealthResponse,
   PredictionInput,
   PredictionResponse,
+  ReplacementInput,
+  ReplacementResponse,
 } from './types'
 
 const MOCK_LATENCY_MS = 0
@@ -35,6 +37,10 @@ export class MockBatteryClient implements BatteryApiClient {
 
   async predictBatch(items: PredictionInput[]): Promise<PredictionResponse[]> {
     return items.map(simulatePrediction)
+  }
+
+  async predictReplacement(input: ReplacementInput): Promise<ReplacementResponse> {
+    return simulateReplacement(input)
   }
 }
 
@@ -75,6 +81,13 @@ export class HttpBatteryClient implements BatteryApiClient {
       body: JSON.stringify({ items }),
     })
     return res.predictions
+  }
+
+  predictReplacement(input: ReplacementInput): Promise<ReplacementResponse> {
+    return this.request<ReplacementResponse>('/predict/replacement', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
   }
 }
 

@@ -1,0 +1,60 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>A · Night Drive — cockpit</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{background:#04070d;color:#e9edf4;font-family:"Space Grotesk",sans-serif;overflow:hidden;position:relative}
+.sky{position:absolute;inset:0;background:radial-gradient(ellipse 70% 35% at 50% 58%,rgba(56,189,248,.3),transparent 60%),linear-gradient(#04070d 0%,#071226 50%,#0b1a33 58%,#04070d 59%)}
+.road{position:absolute;left:50%;top:58%;width:220vw;height:60vh;transform:translateX(-50%) perspective(600px) rotateX(72deg);transform-origin:top center;background:repeating-linear-gradient(90deg,transparent 0 49.6%,rgba(56,189,248,.5) 49.6% 50.4%,transparent 50.4% 100%),repeating-linear-gradient(0deg,rgba(56,189,248,.18) 0 2px,transparent 2px 70px)}
+.pillar{position:absolute;top:0;bottom:36%;width:16%;background:linear-gradient(90deg,#04070d,transparent)}.pillar.r{right:0;transform:scaleX(-1)}
+.glass{position:absolute;inset:0 0 36% 0;border-bottom:1px solid rgba(56,189,248,.15)}
+.hud{position:absolute;top:10%;left:50%;transform:translateX(-50%);display:flex;gap:56px;align-items:center;font-family:"JetBrains Mono",monospace}
+.h{ text-align:center;color:#9fd9f6;text-shadow:0 0 18px rgba(56,189,248,.7)}
+.h .v{font-size:56px;font-weight:600;line-height:1}.h .l{font-size:11px;letter-spacing:.3em;margin-top:6px;color:#38bdf8}
+.h.big .v{font-size:92px}
+.arc{width:220px;height:120px;margin:0 auto 8px;border:4px solid rgba(56,189,248,.25);border-bottom:0;border-radius:220px 220px 0 0;position:relative}
+.arc:after{content:"";position:absolute;inset:-4px -4px 0;border:4px solid #38bdf8;border-bottom:0;border-radius:220px 220px 0 0;clip-path:polygon(0 0,86% 0,86% 100%,0 100%);box-shadow:0 0 20px rgba(56,189,248,.6)}
+.risk{display:inline-block;margin-top:8px;padding:6px 14px;border:1px solid #22c55e;border-radius:999px;color:#22c55e;font-size:12px;letter-spacing:.2em}
+.dash{position:absolute;left:0;right:0;bottom:0;height:36%;background:linear-gradient(#0b1220,#070b14);border-top:2px solid #16233a}
+.dash:before{content:"";position:absolute;left:0;right:0;top:-40px;height:40px;background:linear-gradient(transparent,rgba(4,7,13,.9))}
+.panel{position:absolute;inset:22px 48px;display:grid;grid-template-columns:1.1fr 2fr 1fr;gap:28px}
+.card{background:#0d1526;border:1px solid #1d2a44;border-radius:18px;padding:18px 22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.card h3{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.3em;color:#5b6b86;margin-bottom:14px}
+.chem{display:flex;gap:10px}.chip{flex:1;text-align:center;padding:12px 0;border-radius:12px;border:1px solid #273248;font-family:"JetBrains Mono",monospace;font-weight:600;color:#8d9bb3}
+.chip.on{border-color:#38bdf8;background:rgba(56,189,248,.12);color:#e9edf4;box-shadow:0 0 18px rgba(56,189,248,.25)}
+.knobs{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.knob{text-align:center}.dial{width:86px;height:86px;margin:0 auto 10px;border-radius:50%;background:conic-gradient(#38bdf8 0 var(--p),#1a2334 var(--p) 100%);position:relative;box-shadow:0 0 0 6px #0b1220,0 0 0 7px #1d2a44}
+.dial:after{content:attr(data-v);position:absolute;inset:9px;border-radius:50%;background:#0d1526;display:grid;place-items:center;font-family:"JetBrains Mono",monospace;font-weight:600;font-size:16px;color:#e9edf4}
+.knob .l{font-size:12px;color:#8d9bb3}
+.sw{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#c3cbd9}
+.tog{width:44px;height:24px;border-radius:999px;background:#1a2334;border:1px solid #273248;position:relative}.tog:after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#5b6b86}
+.tog.on{background:rgba(56,189,248,.3);border-color:#38bdf8}.tog.on:after{left:23px;background:#38bdf8;box-shadow:0 0 10px #38bdf8}
+.wheel{position:absolute;left:50%;bottom:-260px;width:620px;height:620px;margin-left:-310px;border:38px solid #0f172a;border-radius:50%;box-shadow:inset 0 0 0 2px #1d2a44,0 0 0 2px #1d2a44;opacity:.9}
+.wheel:after{content:"";position:absolute;left:50%;top:50%;width:150px;height:60px;transform:translate(-50%,-50%);background:#0f172a;border-radius:20px;border:2px solid #1d2a44}
+.mirror{position:absolute;top:14px;left:50%;transform:translateX(-50%);width:260px;height:54px;background:#0b1220;border:2px solid #1d2a44;border-radius:0 0 18px 18px}
+</style></head><body>
+<div class="sky"></div><div class="road"></div><div class="glass"></div>
+<div class="pillar"></div><div class="pillar r"></div><div class="mirror"></div>
+<div class="hud">
+ <div class="h"><div class="v">560</div><div class="l">RUL · CYCLES</div></div>
+ <div class="h big"><div class="arc"></div><div class="v">90.6<span style="font-size:28px">%</span></div><div class="l">STATE OF HEALTH</div><div class="risk">● RISQUE FAIBLE</div></div>
+ <div class="h"><div class="v">22°</div><div class="l">AMBIANTE</div></div>
+</div>
+<div class="dash">
+ <div class="wheel"></div>
+ <div class="panel">
+  <div class="card"><h3>CHIMIE</h3><div class="chem"><div class="chip">LFP</div><div class="chip on">NMC</div><div class="chip">NCA</div><div class="chip">LMO</div></div>
+   <h3 style="margin-top:18px">PACK</h3><div class="row"><span>Capacité</span><b style="font-family:'JetBrains Mono'">75 kWh</b></div></div>
+  <div class="card"><h3>CAPTEURS</h3><div class="knobs">
+   <div class="knob"><div class="dial" style="--p:17%" data-v="500"></div><div class="l">Cycles</div></div>
+   <div class="knob"><div class="dial" style="--p:32%" data-v="700 j"></div><div class="l">Âge</div></div>
+   <div class="knob"><div class="dial" style="--p:60%" data-v="22°C"></div><div class="l">Température</div></div>
+   <div class="knob"><div class="dial" style="--p:65%" data-v="65%"></div><div class="l">Décharge</div></div></div></div>
+  <div class="card"><h3>MODES</h3><div class="sw">
+   <div class="row"><span>Charge rapide</span><div class="tog on"></div></div>
+   <div class="row"><span>Climat chaud</span><div class="tog"></div></div>
+   <div class="row"><span>Usage intensif</span><div class="tog"></div></div>
+   <div class="row"><span>Projection RUL</span><div class="tog on"></div></div></div></div>
+ </div>
+</div>
+</body></html>

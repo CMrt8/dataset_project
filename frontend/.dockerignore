@@ -1,0 +1,10 @@
+# Fichiers exclus du contexte Docker (build local) : l'image refait npm ci et le build.
+.gcloudignore
+.git
+node_modules/
+dist/
+# .env.local est lu par Vite même en production : il ne doit pas entrer dans l'image.
+*.local
+.claude/
+design/
+.DS_Store

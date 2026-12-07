@@ -1,0 +1,81 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>E · Grand écran central</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{background:#05070c;color:#e9edf4;font-family:"Space Grotesk",sans-serif;overflow:hidden;position:relative}
+/* Décor : pare-brise, route, planche */
+.sky{position:absolute;inset:0 0 44% 0;background:linear-gradient(#04060a,#0b1526 70%,#15223a)}
+.road{position:absolute;left:50%;top:50%;width:260vw;height:60vh;transform:translateX(-50%) perspective(500px) rotateX(74deg);transform-origin:top center;background:repeating-linear-gradient(90deg,transparent 0 49.7%,#8a8f99 49.7% 50.3%,transparent 50.3% 100%),#101318}
+.lamp{position:absolute;width:6px;height:6px;border-radius:50%;background:#ffd59a;box-shadow:0 0 18px 6px rgba(255,213,154,.6)}
+.dash{position:absolute;left:-5%;right:-5%;bottom:0;height:50%;background:linear-gradient(#1b1f27,#0d1016 40%,#07090d);border-radius:50% 50% 0 0/22% 22% 0 0;box-shadow:0 -10px 60px rgba(0,0,0,.8)}
+.cowl{position:absolute;left:0;right:0;top:50%;height:6px;background:linear-gradient(90deg,transparent,#2a3140,transparent)}
+.led{position:absolute;left:4%;right:4%;top:62%;height:3px;border-radius:3px;background:#22c55e;box-shadow:0 0 14px 3px rgba(34,197,94,.7)}
+.wheel{position:absolute;left:5%;bottom:-32vh;width:46vh;height:46vh;border:5.5vh solid #141820;border-radius:50%;box-shadow:inset 0 0 0 2px #262c38,0 0 0 2px #262c38}
+.wheel:after{content:"";position:absolute;left:50%;top:50%;width:13vh;height:7vh;transform:translate(-50%,-50%);background:#161a22;border-radius:2vh;border:2px solid #262c38}
+.cluster{position:absolute;left:10.5%;top:46%;width:24%;height:9%;background:#06080c;border:2px solid #1e2430;border-radius:8px;display:flex;align-items:center;justify-content:space-around;font-family:"JetBrains Mono",monospace;color:#9fd9f6;font-size:1.6vh}
+.cluster b{font-size:3.2vh;color:#e9edf4;display:block}
+.hud{position:absolute;left:14%;top:26%;font-family:"JetBrains Mono",monospace;color:#22c55e;text-shadow:0 0 14px rgba(34,197,94,.8);font-size:2.4vh;display:flex;gap:3vh;align-items:baseline}.hud b{font-size:5vh}
+/* Le grand écran */
+.screen{position:absolute;left:38%;top:33%;width:58%;height:56%;background:#000;border:10px solid #0b0d12;border-radius:18px;box-shadow:0 0 0 2px #262c38,0 30px 80px rgba(0,0,0,.9),0 0 60px rgba(56,189,248,.12);transform:perspective(1800px) rotateY(-8deg) rotateX(2deg);transform-origin:left center;overflow:hidden}
+.ui{position:absolute;inset:0;display:grid;grid-template-columns:200px 1fr 260px;gap:0;font-size:13px}
+.col{padding:18px 20px;border-right:1px solid #131a28}
+.col:last-child{border-right:0;background:#04060b}
+.t{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.3em;color:#38bdf8;margin-bottom:12px}
+.chem{display:flex;flex-direction:column;gap:8px}
+.chip{padding:10px 12px;border-radius:10px;border:1px solid #1f2a3d;background:#0a1018;display:flex;justify-content:space-between;align-items:center}
+.chip b{font-family:"JetBrains Mono",monospace}.chip i{width:8px;height:8px;border-radius:50%;background:#5b6b86;font-style:normal}
+.chip.on{border-color:#38bdf8;background:rgba(56,189,248,.14)}.chip.on i{background:#38bdf8;box-shadow:0 0 10px #38bdf8}
+.scen{margin-top:22px;display:flex;flex-wrap:wrap;gap:6px}
+.scen span{padding:7px 10px;border-radius:999px;border:1px solid #273248;color:#c3cbd9;font-size:11px}
+.sl{margin-bottom:14px}
+.sl .h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.sl .h span{color:#aab4c6;font-size:13px}.sl .h b{font-family:"JetBrains Mono",monospace;font-size:20px;font-weight:600}
+.sl .h b small{font-size:11px;color:#5b6b86;margin-left:4px;font-weight:400}
+.bar{height:6px;border-radius:6px;background:#141a26;position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,#1d7fb0,#38bdf8);width:var(--w)}
+.bar:after{content:"";position:absolute;top:50%;left:var(--w);width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#e9edf4;border:3px solid #38bdf8;box-shadow:0 0 0 6px rgba(56,189,248,.15)}
+.ring{width:150px;height:150px;margin:6px auto 4px;border-radius:50%;background:conic-gradient(#22c55e 0 272deg,#141a26 272deg 360deg);position:relative;transform:rotate(-136deg)}
+.ring:after{content:"";position:absolute;inset:16px;border-radius:50%;background:#04060b}
+.ringv{position:absolute;left:0;right:0;top:48px;text-align:center;font-family:"JetBrains Mono",monospace;font-size:34px;font-weight:600}
+.ringv small{display:block;font-size:10px;letter-spacing:.3em;color:#5b6b86;margin-top:2px}
+.kpi{display:flex;justify-content:space-between;margin-top:14px;padding-top:14px;border-top:1px solid #131a28}
+.kpi b{font-family:"JetBrains Mono",monospace;font-size:22px;display:block}.kpi span{font-size:10px;color:#5b6b86;letter-spacing:.2em}
+.risk{margin-top:12px;padding:8px 12px;border-radius:999px;border:1px solid #22c55e66;background:rgba(34,197,94,.1);color:#22c55e;font-size:12px;font-weight:600;text-align:center}
+.curve{margin-top:14px;height:70px;border:1px solid #131a28;border-radius:8px;position:relative;background:repeating-linear-gradient(0deg,transparent 0 16px,#0f1521 16px 17px)}
+.curve svg{position:absolute;inset:0;width:100%;height:100%}
+.note{position:absolute;left:40px;bottom:28px;font-family:"JetBrains Mono",monospace;font-size:11px;color:#5b6b86;letter-spacing:.2em;line-height:2}
+.note b{color:#38bdf8;font-weight:400}
+</style></head><body>
+<div class="sky"></div><div class="road"></div>
+<div class="lamp" style="left:41%;top:31%"></div><div class="lamp" style="left:63%;top:33%;width:4px;height:4px"></div>
+<div class="dash"><div class="cowl"></div><div class="led"></div></div>
+<div class="hud"><span><b>90,6</b> %</span><span>560 cycles</span><span>● faible</span></div>
+<div class="cluster"><div>RUL<b>560</b></div><div>SOH<b>90,6</b></div><div>NMC<b>75 kWh</b></div></div>
+<div class="wheel"></div>
+<div class="screen"><div class="ui">
+ <div class="col">
+  <div class="t">CHIMIE</div>
+  <div class="chem"><div class="chip"><b>LFP</b><i></i></div><div class="chip on"><b>NMC</b><i></i></div><div class="chip"><b>NCA</b><i></i></div><div class="chip"><b>LMO</b><i></i></div></div>
+  <div class="t" style="margin-top:22px">SCÉNARIOS</div>
+  <div class="scen" style="margin-top:0"><span>Neuve</span><span>Mi-vie</span><span>Usée</span><span>Fin de vie</span><span style="border-color:transparent;color:#5b6b86">Réinitialiser</span></div>
+ </div>
+ <div class="col">
+  <div class="t">CAPTEURS · RÉGLAGES EN DIRECT</div>
+  <div class="sl"><div class="h"><span>Cycles de charge</span><b>500</b></div><div class="bar" style="--w:17%"><i></i></div></div>
+  <div class="sl"><div class="h"><span>Âge de la batterie</span><b>700<small>jours</small></b></div><div class="bar" style="--w:32%"><i></i></div></div>
+  <div class="sl"><div class="h"><span>Énergie transitée</span><b>28 000<small>kWh</small></b></div><div class="bar" style="--w:14%"><i></i></div></div>
+  <div class="sl"><div class="h"><span>Capacité du pack</span><b>75<small>kWh</small></b></div><div class="bar" style="--w:50%"><i></i></div></div>
+  <div class="sl"><div class="h"><span>Température ambiante</span><b>22<small>°C</small></b></div><div class="bar" style="--w:58%"><i></i></div></div>
+  <div class="sl"><div class="h"><span>Profondeur de décharge</span><b>65<small>%</small></b></div><div class="bar" style="--w:56%"><i></i></div></div>
+  <div class="sl"><div class="h"><span>Charge rapide</span><b>30<small>%</small></b></div><div class="bar" style="--w:30%"><i></i></div></div>
+ </div>
+ <div class="col">
+  <div class="t">PRÉDICTION</div>
+  <div style="position:relative"><div class="ring"></div><div class="ringv">90,6<small>SOH %</small></div></div>
+  <div class="risk">● Risque faible</div>
+  <div class="kpi"><div><b>560</b><span>RUL CYCLES</span></div><div style="text-align:right"><b>1,9 a</b><span>USAGE COURANT</span></div></div>
+  <div class="curve"><svg viewBox="0 0 220 70" preserveAspectRatio="none"><line x1="0" y1="35" x2="220" y2="35" stroke="#ef4444" stroke-dasharray="3 3" stroke-opacity=".7"/><path d="M0 8 C 60 14, 110 30, 150 45 S 210 66, 220 68" fill="none" stroke="#38bdf8" stroke-width="2"/><circle cx="36" cy="13" r="4" fill="#22c55e" stroke="#04060b" stroke-width="2"/></svg></div>
+ </div>
+</div></div>
+<div class="note"><b>E · GRAND ÉCRAN CENTRAL</b><br>58 % de la largeur, du volant au siège passager · 3 colonnes : chimie + scénarios · capteurs · prédiction<br>écran légèrement orienté conducteur · curseurs de 22 px manipulables dans la 3D</div>
+</body></html>

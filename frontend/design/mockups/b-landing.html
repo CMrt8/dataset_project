@@ -1,0 +1,51 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>B · Instrument Cluster — landing</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{background:#0a0a0b;color:#f2efe8;font-family:Rajdhani,sans-serif;overflow:hidden;position:relative;
+ background-image:repeating-linear-gradient(45deg,#0e0e10 0 2px,#0a0a0b 2px 6px),repeating-linear-gradient(-45deg,#0e0e10 0 2px,transparent 2px 6px)}
+.vign{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 30%,rgba(0,0,0,.85) 90%)}
+.wrap{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:0 7vw}
+.gauge{position:relative;width:520px;height:520px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 50% 50%,#141416 0 62%,#1b1b1e 63% 66%,#0c0c0e 67%);box-shadow:0 0 0 10px #151517,0 0 0 12px #2a2a2e,0 40px 80px rgba(0,0,0,.8),inset 0 0 60px #000}
+.gauge svg{position:absolute;inset:0}
+.num{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;font-family:Orbitron,monospace}
+.num .v{font-size:78px;font-weight:700;color:#ffb347;text-shadow:0 0 24px rgba(255,160,40,.6)}
+.num .l{font-size:13px;letter-spacing:.4em;color:#8a8278;margin-top:6px}
+.copy{padding-left:4vw}
+.eyebrow{font-family:Orbitron,monospace;font-size:12px;letter-spacing:.5em;color:#ffb347}
+h1{font-size:92px;line-height:.92;font-weight:700;margin:16px 0 18px;text-transform:uppercase;letter-spacing:.01em}
+h1 em{font-style:normal;color:#ffb347}
+p{color:#a39b8f;font-size:20px;max-width:480px;line-height:1.4}
+.start{display:inline-flex;align-items:center;gap:16px;margin-top:38px}
+.btnstart{width:118px;height:118px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#ff5a3c,#8c1d12 70%);box-shadow:0 0 0 8px #141416,0 0 0 10px #3a3a40,0 0 40px rgba(255,90,60,.5),inset 0 -8px 20px rgba(0,0,0,.6);display:grid;place-items:center;font-family:Orbitron,monospace;font-size:12px;letter-spacing:.2em;color:#fff;text-align:center;line-height:1.5}
+.hint{font-family:Orbitron,monospace;font-size:12px;letter-spacing:.3em;color:#8a8278}
+.lamps{position:absolute;bottom:36px;left:50%;transform:translateX(-50%);display:flex;gap:22px;font-family:Orbitron,monospace;font-size:10px;letter-spacing:.2em;color:#5c564f}
+.lamps span{display:flex;align-items:center;gap:8px}.lamps i{width:10px;height:10px;border-radius:50%;background:#2a2a2e;box-shadow:inset 0 0 4px #000}
+.lamps i.g{background:#39d353;box-shadow:0 0 10px #39d353}.lamps i.a{background:#ffb347;box-shadow:0 0 10px #ffb347}
+.brand{position:absolute;top:30px;left:50%;transform:translateX(-50%);font-family:Orbitron,monospace;font-size:11px;letter-spacing:.6em;color:#5c564f}
+</style></head><body>
+<div class="vign"></div><div class="brand">D.A.T.A.S.E.T.</div>
+<div class="wrap">
+ <div><div class="gauge">
+  <svg viewBox="0 0 520 520">
+   <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#ff5a3c"/><stop offset=".5" stop-color="#ffb347"/><stop offset="1" stop-color="#39d353"/></linearGradient></defs>
+   <path d="M90 400 A 220 220 0 1 1 430 400" fill="none" stroke="#232326" stroke-width="22" stroke-linecap="round"/>
+   <path d="M90 400 A 220 220 0 1 1 430 400" fill="none" stroke="url(#g)" stroke-width="22" stroke-linecap="round" stroke-dasharray="880 1000" stroke-dashoffset="80"/>
+   <g stroke="#6b645b" stroke-width="2">
+    <line x1="260" y1="40" x2="260" y2="62"/><line x1="100" y1="120" x2="116" y2="136"/><line x1="420" y1="120" x2="404" y2="136"/><line x1="60" y1="260" x2="82" y2="260"/><line x1="460" y1="260" x2="438" y2="260"/>
+   </g>
+   <g font-family="Orbitron" font-size="14" fill="#8a8278" text-anchor="middle"><text x="110" y="420">55</text><text x="72" y="190">70</text><text x="260" y="32">80</text><text x="450" y="190">90</text><text x="416" y="420">100</text></g>
+   <line x1="260" y1="260" x2="395" y2="110" stroke="#ff5a3c" stroke-width="5" stroke-linecap="round" style="filter:drop-shadow(0 0 8px #ff5a3c)"/>
+   <circle cx="260" cy="260" r="16" fill="#1b1b1e" stroke="#3a3a40" stroke-width="4"/>
+  </svg>
+  <div class="num"><div class="l" style="margin-top:150px"></div><div class="v">90.6</div><div class="l">SOH · %</div></div>
+ </div></div>
+ <div class="copy">
+  <div class="eyebrow">EV BATTERY HEALTH</div>
+  <h1>Tournez<br>la <em>clé.</em></h1>
+  <p>Un combiné d'instruments à l'ancienne, piloté par un modèle de machine learning. Aiguilles, voyants, interrupteurs : vous réglez les capteurs, la batterie répond.</p>
+  <div class="start"><div class="btnstart">ENGINE<br>START</div><div class="hint">APPUYER POUR<br>ENTRER</div></div>
+ </div>
+</div>
+<div class="lamps"><span><i class="g"></i>SOH OK</span><span><i class="a"></i>RUL 560</span><span><i></i>FAST CHARGE</span><span><i></i>HIGH TEMP</span><span><i></i>END OF LIFE</span></div>
+</body></html>

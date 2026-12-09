@@ -275,9 +275,9 @@ td.m.dim { color: var(--grey-2); font-weight: 600; }
       <text class="out" x="1130" y="86">Failure risk</text>
       <text class="out" x="1130" y="118">Degradation category</text>
       <text class="grp" x="1130" y="228" fill="#2BB8BB">Extend the life</text>
-      <text class="out" x="1130" y="266">State of health (SOH)</text>
-      <text class="out" x="1130" y="298">Remaining useful life</text>
-      <text class="out" x="1130" y="330">Resale value</text>
+      <text class="out" x="1130" y="266">Remaining useful life</text>
+      <text class="out" x="1130" y="298">Resale value</text>
+      <text class="out" x="1130" y="330">State of health (SOH)</text>
     </g>
     <g id="sparks"></g>
   </svg>
@@ -382,10 +382,10 @@ const SCORES = [
     { label: 'Risk severity',               unit: 'F1 macro over the risk levels',       value: 85,    dec: 0, suf: '%' },
   ] },
   { group: 'Extend the life', tone: '#2BB8BB', rows: [
-    { label: 'State of health (SOH)',       unit: 'mean error, on a 0 to 100% scale',    value: 0.6,   dec: 1, pre: '±', suf: ' pt' },
-    { label: 'Degradation rate',            unit: 'balanced accuracy, three categories', value: 98,    dec: 0, suf: '%' },
     { label: 'Remaining useful life (RUL)', unit: 'mean error, a battery lives about 1,500 cycles', value: 316, dec: 0, pre: '±', suf: ' cycles' },
     { label: 'Resale value',                unit: 'derived from the SOH, ARGUS price',   text: 'no target' },
+    { label: 'State of health (SOH)',       unit: 'mean error, on a 0 to 100% scale',    value: 0.6,   dec: 1, pre: '±', suf: ' pt' },
+    { label: 'Degradation rate',            unit: 'balanced accuracy, three categories', value: 98,    dec: 0, suf: '%' },
   ] },
 ];
 const VENTES_VE = [[2019, 2.2], [2020, 3], [2021, 6.6], [2022, 10.5], [2023, 14], [2024, 17], [2025, 20]]; // millions

@@ -3,7 +3,7 @@
 # import packages
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import GroupShuffleSplit
 from sklearn.preprocessing import StandardScaler
 from sklearn.preprocessing import OrdinalEncoder
 from sklearn.preprocessing import OneHotEncoder
@@ -31,8 +31,13 @@ def train_failure_risk_model():
     y_encoded = encoder.fit_transform(pd.DataFrame(y))
     y_encoded = pd.DataFrame(y_encoded)
 
-    # Train test split data
-    X_train, X_test, y_train, y_test = train_test_split(X, y_encoded, test_size=0.2, random_state=42)
+    # Train test split data (grouped by battery ID)
+    gss = GroupShuffleSplit(n_splits=1,test_size=0.2,random_state=42)
+    train_idx, test_idx = next(gss.split(X,y_encoded, Raw_data["battery_id"]))
+    X_train = X.iloc[train_idx]
+    X_test = X.iloc[test_idx]
+    y_train = y_encoded.iloc[train_idx]
+    y_test = y_encoded.iloc[test_idx]
 
     # Numerical Preprocessing pipeline
     num_col = make_column_selector(dtype_include=['int64', 'float64'])

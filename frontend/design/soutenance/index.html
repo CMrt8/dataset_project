@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jusqu'au dernier électron</title>
+<meta name="claude:search" content="Page de soutenance en huit écrans plein format pour D.A.T.A.S.E.T., un projet de prédiction de la santé, de la fin de vie et du risque de panne des batteries de véhicules électriques. Navigation au clavier ou à la molette, une section par écran, animations en plusieurs temps sur la courbe des deux défis, tableau des scores, impact financier, QR code vers l'application. Remplace un PowerPoint de Demo Day.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Fond clair, deux accents à sens fixe (orange : prévenir, bleu-vert : prolonger), rouge réservé au seuil 80 %. */
+  --bg: #F9F9F9;
+  --ink: #1A1A1A;
+  --grey: #595959;
+  --grey-2: #BDBDBD;
+  --line: #E3E3E3;
+  --orange: #E07B39;
+  --teal: #0F8A8D;
+  --red: #D92626;
+  --dark: #1F3A3A;
+  --font-title: "Montserrat", "Arial Black", sans-serif;
+  --font-body: "Lato", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  /* Mise en page : une section par écran, zone sûre 1600 × 900 centrée, titre en haut à gauche, visuel au centre, pied en bas. */
+  color-scheme: light;
+}
+* { box-sizing: border-box; margin: 0; }
+html { scroll-snap-type: y mandatory; overflow-y: scroll; scrollbar-width: none; height: 100%; }
+html::-webkit-scrollbar { display: none; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 22px; line-height: 1.4; cursor: default; user-select: none; -webkit-user-select: none; }
+section { height: 100vh; scroll-snap-align: start; scroll-snap-stop: always; display: grid; place-items: center; overflow: hidden; position: relative; }
+section.dark { background: var(--dark); color: var(--bg); }
+.safe { width: min(1600px, 100vw - 128px); height: min(900px, 100vh - 96px); display: grid; grid-template-rows: auto 1fr auto; gap: 24px; }
+h1, h2 { font-family: var(--font-title); font-weight: 800; line-height: 1.1; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: clamp(36px, 2.9vw, 56px); }
+h1 { font-size: clamp(56px, 5vw, 96px); }
+.sub { color: var(--grey); font-size: clamp(20px, 1.5vw, 26px); margin-top: 8px; }
+.dark .sub { color: #C9D6D6; }
+.foot { display: flex; justify-content: space-between; align-items: end; gap: 24px; font-size: 20px; color: var(--grey); }
+.dark .foot { color: #C9D6D6; }
+.sources { font-size: 16px; color: var(--grey); line-height: 1.35; }
+.dark .sources { color: #C9D6D6; }
+strong { font-weight: 700; color: var(--ink); }
+.num { font-variant-numeric: tabular-nums; }
+.orange { color: var(--orange); }
+.teal { color: var(--teal); }
+.visual { position: relative; min-height: 0; }
+svg { display: block; overflow: visible; }
+.svg-text { font-family: var(--font-body); fill: var(--ink); }
+.svg-muted { font-family: var(--font-body); fill: var(--grey); }
+.svg-title { font-family: var(--font-title); font-weight: 700; }
+
+/* Points de progression */
+.dots { position: fixed; right: 28px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 14px; z-index: 10; }
+.dots button { width: 10px; height: 10px; border-radius: 50%; border: 0; padding: 0; background: var(--grey-2); transition: transform .3s, background .3s; cursor: pointer; }
+.dots button.on { transform: scale(1.6); background: var(--dot, var(--teal)); }
+.dots button:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+
+/* 1. Ouverture */
+#s1 .safe { grid-template-rows: 1fr auto; }
+.open { align-self: center; display: grid; gap: 28px; max-width: 1200px; }
+.gauge { width: 420px; height: 60px; }
+.hint { font-size: 18px; color: #C9D6D6; }
+
+/* 2. Contexte */
+.ctx { display: grid; grid-template-columns: 1.35fr 1fr; gap: 64px; align-items: center; min-height: 0; }
+.bars { width: 100%; height: auto; }
+.big { font-family: var(--font-title); font-weight: 800; font-size: clamp(64px, 6vw, 112px); line-height: 1; letter-spacing: -0.02em; }
+.big-l { font-size: clamp(22px, 1.6vw, 28px); color: var(--grey); margin-top: 8px; max-width: 22ch; }
+.conclusion { font-size: clamp(24px, 1.8vw, 32px); font-weight: 700; margin-top: 36px; }
+
+/* 3. Deux défis */
+.defis { display: grid; grid-template-columns: 1.6fr 1fr; gap: 48px; align-items: center; min-height: 0; }
+.chart { width: 100%; height: auto; }
+.chart .axis line { stroke: var(--grey-2); stroke-width: 2; }
+.chart .grid line { stroke: var(--line); stroke-width: 1; }
+.chart .tick { font-size: 18px; fill: var(--grey); font-family: var(--font-body); }
+.chart .curve { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.chart .zone { opacity: 0; }
+.chart .lbl { font-family: var(--font-body); font-size: 20px; font-weight: 700; }
+.chart .ref { stroke-dasharray: 10 10; stroke-width: 3; fill: none; }
+.msg { display: grid; gap: 28px; }
+.msg p { font-size: clamp(22px, 1.7vw, 30px); font-weight: 700; line-height: 1.3; opacity: 0; }
+.msg p span { font-weight: 400; color: var(--ink); }
+.illu-note { font-size: 16px; color: var(--grey); text-align: right; margin-top: 4px; }
+
+/* 4. Données */
+.fleet { width: 100%; height: auto; max-height: 100%; }
+.fleet .tag { font-family: var(--font-body); font-size: 24px; fill: var(--ink); }
+.fleet .tag tspan.k { font-weight: 700; }
+.fleet .tag-line { stroke: var(--grey); stroke-width: 2; fill: none; }
+.fleet .pulse { fill: var(--orange); }
+.fleet .flat { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.fleet .fill { fill: #EDEDED; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+.final-line { font-size: clamp(22px, 1.7vw, 30px); font-weight: 700; }
+
+/* 5. Modèle */
+.model { display: grid; grid-template-rows: auto 1fr; gap: 16px; min-height: 0; }
+.diagram { width: 100%; height: auto; max-height: min(320px, 26vh); }
+.diagram .wire { fill: none; stroke: var(--grey-2); stroke-width: 2.5; }
+.diagram .flat { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.diagram .out { font-family: var(--font-body); font-size: 22px; fill: var(--ink); }
+.diagram .grp { font-family: var(--font-title); font-weight: 700; font-size: 20px; }
+.scores { display: grid; grid-template-columns: 1fr auto; gap: 48px; align-items: start; min-height: 0; }
+table { border-collapse: collapse; width: 100%; font-size: 22px; }
+th { text-align: left; font-weight: 400; color: var(--grey); font-size: 18px; padding: 0 12px 10px 0; border-bottom: 2px solid var(--line); }
+th.n, td.n { text-align: right; }
+td { padding: 7px 12px 7px 0; border-bottom: 1px solid var(--line); }
+td small { display: block; font-size: 16px; color: var(--grey); }
+td.m { font-family: var(--font-title); font-weight: 800; font-size: 30px; color: var(--ink); white-space: nowrap; }
+td.b { color: var(--grey); white-space: nowrap; }
+.slot { height: min(360px, 30vh); aspect-ratio: 4 / 3; width: auto; justify-self: end; border: 1px solid var(--grey-2); border-radius: 6px; }
+.note { font-size: 16px; color: var(--grey); margin-top: 12px; }
+
+/* 6 et 7. Cartes */
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: stretch; align-self: center; }
+.card { background: #fff; border-left: 4px solid var(--tone); padding: 36px 40px; display: grid; gap: 14px; align-content: start; }
+.card h3 { font-family: var(--font-title); font-weight: 700; font-size: 26px; color: var(--tone); }
+.card .big { color: var(--ink); font-size: clamp(44px, 3.8vw, 76px); white-space: nowrap; }
+.card ul { list-style: none; padding: 0; display: grid; gap: 10px; font-size: 21px; color: var(--grey); margin-top: 8px; }
+.card li::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); margin-right: 12px; vertical-align: middle; }
+.transition { font-size: 22px; color: var(--grey); }
+.press { position: absolute; right: 36px; top: 32px; width: 150px; height: auto; }
+
+/* 8. Démo */
+.demo { display: grid; grid-template-columns: 1.5fr 1fr; gap: 64px; align-items: center; min-height: 0; }
+.video-slot { position: relative; aspect-ratio: 16 / 9; width: 100%; border: 1px solid rgba(249,249,249,.35); border-radius: 6px; overflow: hidden; display: grid; place-items: center; background: rgba(0,0,0,.25); }
+.video-slot video { width: 100%; height: 100%; object-fit: cover; display: none; }
+.video-slot.has video { display: block; }
+.video-slot .ph { color: #C9D6D6; font-size: 20px; }
+.video-slot.has .ph { display: none; }
+.qr { display: grid; justify-items: center; gap: 16px; text-align: center; }
+.qr .box { background: #fff; padding: 12px; border-radius: 8px; }
+.qr .box svg { width: 280px; height: 280px; }
+.qr .url { font-size: 15px; color: #C9D6D6; word-break: break-all; }
+.qr .big-url { font-size: 24px; color: var(--bg); word-break: break-all; max-width: 28ch; }
+.demo-line { font-size: clamp(22px, 1.7vw, 30px); font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fleet .pulse { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<nav class="dots" aria-label="Sections" id="dots"></nav>
+
+<!-- 1. Ouverture -->
+<section id="s1" class="dark" data-accent="#0F8A8D">
+  <div class="safe">
+    <div class="open">
+      <svg class="gauge" viewBox="0 0 420 60" aria-hidden="true">
+        <rect x="2" y="8" width="392" height="44" rx="8" fill="none" stroke="#F9F9F9" stroke-width="3"/>
+        <rect x="398" y="20" width="18" height="20" rx="4" fill="#F9F9F9"/>
+        <rect id="gaugeFill" x="10" y="16" width="376" height="28" rx="4" fill="#0F8A8D" style="transform-origin: 10px 30px"/>
+      </svg>
+      <h1 data-enter>Jusqu'au dernier électron</h1>
+      <p class="sub" data-enter>Prédire la santé, la fin de vie et le risque de panne des batteries de véhicules électriques</p>
+    </div>
+    <div class="foot"><span data-enter>D.A.T.A.S.E.T. · Le Wagon · décembre 2026</span><span class="hint" data-enter>→ pour avancer</span></div>
+  </div>
+</section>
+
+<!-- 2. Contexte et enjeu -->
+<section id="s2" data-accent="#1A1A1A">
+  <div class="safe">
+    <h2 data-enter>Contexte et enjeu&nbsp;: la batterie, pièce la plus chère du véhicule</h2>
+    <div class="ctx">
+      <svg class="bars" id="bars" viewBox="0 0 900 460" role="img" aria-label="Ventes mondiales de voitures électriques, en millions, de 2019 à 2025"></svg>
+      <div data-enter>
+        <div class="big num">30 à 40&nbsp;%</div>
+        <div class="big-l">du prix d'un véhicule électrique, c'est la batterie¹</div>
+        <p class="conclusion">Maximiser sa durée de vie et sa fiabilité devient vital.</p>
+      </div>
+    </div>
+    <p class="sources" data-enter>1. McKinsey, The future of affordable EVs, 2026 · Ventes&nbsp;: IEA, Global EV Outlook 2023 à 2026</p>
+  </div>
+</section>
+
+<!-- 3. Les deux défis -->
+<section id="s3" data-accent="#0F8A8D">
+  <div class="safe">
+    <h2 data-enter>Deux défis pour tirer le maximum d'une batterie</h2>
+    <div class="defis">
+      <div>
+        <svg class="chart" id="chart" viewBox="0 0 1000 560" role="img" aria-label="État de santé en pourcentage de la capacité initiale selon les années d'usage, courbe illustrative"></svg>
+        <p class="illu-note">Courbe illustrative</p>
+      </div>
+      <div class="msg">
+        <p class="orange" id="msg2">Prévenir la défaillance&nbsp;: <span>moins de pannes redresse la courbe de la flotte et repousse la fin de vie.</span></p>
+        <p class="teal" id="msg3">Prolonger la vie&nbsp;: <span>sous 80&nbsp;%, la batterie quitte la voiture pour du stockage stationnaire, jusqu'à 50&nbsp;%.</span></p>
+      </div>
+    </div>
+    <p class="sources">&nbsp;</p>
+  </div>
+</section>
+
+<!-- 4. Les données -->
+<section id="s4" data-accent="#1A1A1A">
+  <div class="safe">
+    <h2 data-enter>Un véhicule électrique produit déjà, gratuitement, les données utiles</h2>
+    <div class="visual">
+      <svg class="fleet" id="fleet" viewBox="0 0 1600 600" role="img" aria-label="Une usine d'où sortent des voitures, une flotte au premier plan, une voiture avec ses capteurs, des nuages et un thermomètre">
+        <defs>
+          <g id="car">
+            <path class="fill" d="M4 36 L4 22 Q4 16 10 16 L24 16 L34 4 L66 4 L78 16 L96 16 Q102 16 102 22 L102 36 Z"/>
+            <circle cx="24" cy="38" r="8" class="fill"/><circle cx="82" cy="38" r="8" class="fill"/>
+          </g>
+        </defs>
+        <!-- usine -->
+        <g id="factory" class="flat">
+          <path d="M60 300 L60 230 L120 190 L120 230 L180 190 L180 230 L240 190 L240 300 Z"/>
+          <rect x="250" y="150" width="22" height="150"/>
+          <path d="M90 300 V262 H120 V300"/><path d="M150 300 V262 H180 V300"/>
+        </g>
+        <!-- route -->
+        <path class="flat" d="M60 300 H1540" stroke-dasharray="0" />
+        <path d="M300 300 Q 700 330 1100 420" fill="none" stroke="#E3E3E3" stroke-width="2"/>
+        <!-- file de voitures en perspective -->
+        <g id="line">
+          <use href="#car" transform="translate(290 262) scale(0.42)"/>
+          <use href="#car" transform="translate(380 258) scale(0.55)"/>
+          <use href="#car" transform="translate(500 254) scale(0.7)"/>
+          <use href="#car" transform="translate(650 250) scale(0.9)"/>
+          <use href="#car" transform="translate(830 246) scale(1.1)"/>
+        </g>
+        <!-- flotte au premier plan -->
+        <g id="fleetGroup">
+          <use href="#car" transform="translate(620 420) scale(1.15)"/>
+          <use href="#car" transform="translate(790 440) scale(1.2)"/>
+          <use href="#car" transform="translate(960 420) scale(1.15)"/>
+          <use href="#car" transform="translate(1130 445) scale(1.2)"/>
+        </g>
+        <!-- voiture mise en avant -->
+        <g id="hero" transform="translate(1180 230) scale(2.6)">
+          <use href="#car"/>
+          <circle class="pulse" cx="48" cy="12" r="3.2"/><circle class="pulse" cx="18" cy="24" r="3.2"/><circle class="pulse" cx="88" cy="24" r="3.2"/><circle class="pulse" cx="54" cy="30" r="3.2"/>
+        </g>
+        <!-- climat -->
+        <g class="flat" id="climate">
+          <path d="M1000 90 q0 -30 30 -30 q10 -25 40 -20 q30 -5 40 20 q30 0 30 25 q0 25 -30 25 H1030 q-30 0 -30 -20 Z"/>
+          <path d="M1210 120 q0 -24 24 -24 q8 -18 32 -16 q24 -4 32 16 q24 0 24 20 q0 20 -24 20 H1234 q-24 0 -24 -16 Z"/>
+          <rect x="1430" y="40" width="26" height="110" rx="13"/><circle cx="1443" cy="165" r="20"/><line x1="1443" y1="90" x2="1443" y2="165" stroke-width="8"/>
+        </g>
+        <!-- étiquettes -->
+        <g class="tags">
+          <g class="tag-g" id="tagUsine"><path class="tag-line" d="M150 190 V120 H170"/><text class="tag" x="178" y="112"><tspan class="k">Usine&nbsp;:</tspan> chimie, capacité, firmware du BMS</text></g>
+          <g class="tag-g" id="tagCapteurs"><path class="tag-line" d="M1300 330 V380 H1280"/><text class="tag" x="1270" y="412" text-anchor="end"><tspan class="k">Capteurs de la voiture&nbsp;:</tspan> tension, courant, cycles, décharge</text></g>
+          <g class="tag-g" id="tagClimat"><path class="tag-line" d="M1140 150 V200 H1120"/><text class="tag" x="1110" y="232" text-anchor="end"><tspan class="k">Climat&nbsp;:</tspan> température, humidité, altitude</text></g>
+          <g class="tag-g" id="tagUsage"><path class="tag-line" d="M700 500 V540 H720"/><text class="tag" x="728" y="548"><tspan class="k">Usage et entretien&nbsp;:</tspan> km par jour, charge rapide, entretiens</text></g>
+        </g>
+      </svg>
+    </div>
+    <p class="final-line" data-enter>Chaque voiture qui sort de l'usine enrichit la base.</p>
+  </div>
+</section>
+
+<!-- 5. Le modèle -->
+<section id="s5" data-accent="#1A1A1A">
+  <div class="safe">
+    <h2 data-enter>Entraîné sur la flotte, le modèle prédit l'état de santé à ±0,9&nbsp;point</h2>
+    <div class="model">
+      <svg class="diagram" id="diagram" viewBox="0 0 1600 360" role="img" aria-label="Les données d'entrée convergent vers le modèle, qui produit les sorties regroupées sous deux défis">
+        <g class="flat">
+          <!-- entrées -->
+          <g transform="translate(60 40)"><path d="M0 60 V30 L18 18 V30 L36 18 V30 L54 18 V60 Z"/><rect x="58" y="6" width="8" height="54"/></g>
+          <g transform="translate(60 120)"><path d="M2 36 V22 Q2 16 8 16 H20 L28 6 H52 L60 16 H72 Q78 16 78 22 V36 Z"/><circle cx="20" cy="38" r="6"/><circle cx="60" cy="38" r="6"/><circle cx="40" cy="10" r="3" fill="#E07B39" stroke="none"/></g>
+          <g transform="translate(60 200)"><path d="M6 50 q0 -22 22 -22 q6 -18 28 -14 q22 -4 30 14 q22 0 22 20 q0 20 -22 20 H28 q-22 0 -22 -18 Z"/></g>
+          <g transform="translate(60 280)"><path d="M4 40 L60 40 M10 40 L22 10 H48 L60 40"/><circle cx="20" cy="44" r="5"/><circle cx="50" cy="44" r="5"/><path d="M74 36 l10 -10 l6 6 l-10 10 Z"/></g>
+          <!-- cerveau -->
+          <g id="brain" transform="translate(700 90)">
+            <path d="M100 20 q-40 -30 -70 10 q-30 10 -20 50 q-20 30 20 50 q10 40 60 30 q30 30 60 -10 q40 10 50 -30 q30 -20 10 -50 q10 -40 -30 -45 q-30 -30 -80 -5 Z"/>
+            <path d="M100 20 V150 M60 50 q20 10 40 0 M100 60 q25 -10 45 10 M55 100 q25 -10 45 10 M100 110 q20 15 50 -5"/>
+          </g>
+        </g>
+        <!-- fils -->
+        <g class="wire" id="wires">
+          <path id="w1" d="M140 70 C 400 70, 500 150, 700 160"/>
+          <path id="w2" d="M140 150 C 400 150, 500 165, 700 170"/>
+          <path id="w3" d="M140 230 C 400 230, 500 180, 700 180"/>
+          <path id="w4" d="M140 310 C 400 310, 500 200, 700 190"/>
+          <path id="w5" d="M920 150 C 1000 150, 1040 70, 1120 70"/>
+          <path id="w6" d="M920 190 C 1000 190, 1040 250, 1120 250"/>
+        </g>
+        <!-- sorties -->
+        <g>
+          <text class="grp" x="1130" y="48" fill="#E07B39">Prévenir la défaillance</text>
+          <text class="out" x="1130" y="86">Risque de panne</text>
+          <text class="out" x="1130" y="118">Catégorie de dégradation</text>
+          <text class="grp" x="1130" y="228" fill="#0F8A8D">Prolonger la vie</text>
+          <text class="out" x="1130" y="266">État de santé (SOH)</text>
+          <text class="out" x="1130" y="298">Durée de vie restante</text>
+          <text class="out" x="1130" y="330">Date de remplacement</text>
+        </g>
+        <g id="sparks"></g>
+      </svg>
+      <div class="scores">
+        <div>
+          <table id="scoreTable">
+            <thead><tr><th>Cible</th><th class="n">Modèle</th><th class="n">Baseline naïve</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p class="note" data-enter>Test sur 520 batteries jamais vues, découpage groupé par batterie. Baselines&nbsp;: médiane par chimie, classe majoritaire, ancien modèle.</p>
+        </div>
+        <div class="slot" data-enter>
+          <!-- Image à fournir : matrice de confusion du modèle de risque de panne -->
+          <!-- <img src="matrice-confusion.png" alt="Matrice de confusion, risque de panne" width="480" height="360"> -->
+        </div>
+      </div>
+    </div>
+    <p class="sources">&nbsp;</p>
+  </div>
+</section>
+
+<!-- 6. Impact conducteur -->
+<section id="s6" data-accent="#E07B39">
+  <div class="safe">
+    <div><h2 data-enter>L'impact financier&nbsp;: traduire la prédiction en euros</h2><p class="sub" data-enter>Pour le conducteur</p></div>
+    <div class="cards">
+      <article class="card" style="--tone: var(--orange)" data-enter>
+        <h3>Éviter une panne</h3>
+        <div class="big num" data-range="7000,12000" data-unit="€">7&nbsp;000 à 12&nbsp;000&nbsp;€</div>
+        <ul><li>Batterie remplacée sur un modèle courant, pose comprise³</li><li>Le modèle signale le risque élevé avant la panne, le véhicule passe en atelier à temps</li></ul>
+      </article>
+      <article class="card" style="--tone: var(--teal)" data-enter>
+        <h3>Offrir une seconde vie</h3>
+        <div class="big num" data-range="15000,22000" data-unit="€">15&nbsp;000 à 22&nbsp;000&nbsp;€</div>
+        <ul><li>Prix d'un stockage domestique neuf de 50&nbsp;kWh, installé, en Europe⁴</li><li>À 70 à 80&nbsp;% de SOH, une batterie garde 45 à 75&nbsp;kWh utiles⁴</li><li>Cyclage doux&nbsp;: 10 à 15 ans de plus avant 50&nbsp;% de capacité⁴</li></ul>
+      </article>
+    </div>
+    <p class="sources" data-enter>3. Autohero, Remplacement de batterie, 2025 · 4. Estimations de l'équipe, à sourcer</p>
+  </div>
+</section>
+
+<!-- 7. Impact constructeur -->
+<section id="s7" data-accent="#E07B39">
+  <div class="safe">
+    <div><p class="transition" data-enter>Mais c'est le constructeur qui détient les données.</p><h2 data-enter>Pour le constructeur, la même prédiction protège la marque et la conformité</h2></div>
+    <div class="cards">
+      <article class="card" style="--tone: var(--orange); position: relative" data-enter>
+        <svg class="press" viewBox="0 0 150 110" aria-hidden="true" style="transform: rotate(-6deg)">
+          <rect x="6" y="6" width="138" height="98" fill="#fff" stroke="#BDBDBD" stroke-width="2"/>
+          <rect x="18" y="18" width="90" height="10" fill="#1A1A1A"/>
+          <g stroke="#BDBDBD" stroke-width="3"><line x1="18" y1="42" x2="132" y2="42"/><line x1="18" y1="52" x2="132" y2="52"/><line x1="18" y1="62" x2="132" y2="62"/><line x1="18" y1="72" x2="100" y2="72"/><line x1="18" y1="86" x2="132" y2="86"/></g>
+        </svg>
+        <h3>Éviter l'incident</h3>
+        <div class="big num" data-range="3,4" data-unit="Md$">3 à 4&nbsp;Md$</div>
+        <ul><li>Oct. 2013&nbsp;: une vidéo de Model S en feu fait chuter l'action Tesla de 15&nbsp;% en deux jours¹</li><li>Le constructeur détient les données de toute la flotte&nbsp;: lui seul peut déployer la prédiction</li></ul>
+      </article>
+      <article class="card" style="--tone: var(--teal)" data-enter>
+        <h3>Être conforme</h3>
+        <div class="big">Février 2027</div>
+        <ul>
+          <li>Passeport batterie obligatoire pour les batteries de VE, avec leur état de santé²</li>
+          <li>Le SOH prédit par le modèle alimente directement ce passeport</li>
+          <!-- Montant des pénalités en cas de non-conformité : à ajouter plus tard, ne rien inventer.
+          <li>Pénalités : </li> -->
+        </ul>
+      </article>
+    </div>
+    <p class="sources" data-enter>1. HeraldNet, «&nbsp;Tesla shares fall again after Model S fire&nbsp;», 3 oct. 2013 · 2. Règlement (UE) 2023/1542 relatif aux batteries, art. 77</p>
+  </div>
+</section>
+
+<!-- 8. Démo -->
+<section id="s8" class="dark" data-accent="#0F8A8D">
+  <div class="safe">
+    <h2 data-enter>Démo&nbsp;: l'application en ligne</h2>
+    <div class="demo">
+      <div class="video-slot" id="videoSlot" data-enter>
+        <video id="demoVideo" src="demo.mp4" muted playsinline preload="metadata" controls></video>
+        <span class="ph">demo.mp4 à déposer à côté de la page</span>
+      </div>
+      <div class="qr" id="qr" data-enter></div>
+    </div>
+    <p class="demo-line" data-enter>Saisir une batterie, obtenir son état de santé, son risque de panne et sa date de remplacement.</p>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+// À confirmer avant la soutenance
+const SCORES = {
+  soh:          { label: 'État de santé (SOH)',       unite: 'erreur moyenne, points', modele: 0.86, baseline: 4.94 },
+  risque:       { label: 'Risque de panne',            unite: 'balanced accuracy',       modele: 0.82, baseline: 0.33 },
+  degradation:  { label: 'Catégorie de dégradation',   unite: 'balanced accuracy',       modele: 0.90, baseline: 0.33 },
+  remplacement: { label: 'Date de remplacement',       unite: 'erreur moyenne, mois',    modele: 6.4,  baseline: 49.9 },
+};
+const VENTES_VE = [[2019, 2.2], [2020, 3], [2021, 6.6], [2022, 10.5], [2023, 14], [2024, 17], [2025, 20]]; // millions
+const COURBE_ACTUELLE    = [100, 98.8, 97.4, 96, 94.4, 92.8, 91, 89.1, 87.2, 85.2, 83, 80.8];                 // années 0 à 11
+const COURBE_SECONDE_VIE = [80.8, 78.4, 76, 73.4, 70.8, 68, 65.2, 62.2, 59.2, 56, 52.8, 49.4, 46];           // années 11 à 23
+const COURBE_PREVENTION  = [100, 99, 97.9, 96.7, 95.5, 94.1, 92.8, 91.3, 89.7, 88.2, 86.5, 84.8, 83, 81.2];   // années 0 à 13
+const URL_APPLI = 'https://datasett-web-744291448867.europe-west1.run.app';
+
+(function () {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const G = typeof gsap !== 'undefined' ? gsap : null;
+  const D = reduce ? 0.001 : 1; // multiplicateur de durée
+  const fmtInt = new Intl.NumberFormat('fr-FR');
+  const fmtDec = (v) => String(v).replace('.', ',');
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (name, attrs, parent) => { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+
+  /* ---------- Section 2 : barres ---------- */
+  const bars = document.getElementById('bars');
+  (function buildBars() {
+    const W = 900, H = 460, m = { l: 20, r: 20, t: 50, b: 50 };
+    const max = 22, n = VENTES_VE.length, gap = 26;
+    const bw = (W - m.l - m.r - gap * (n - 1)) / n;
+    const y = (v) => m.t + (H - m.t - m.b) * (1 - v / max);
+    el('line', { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: '#BDBDBD', 'stroke-width': 2 }, bars);
+    VENTES_VE.forEach(([yr, v], i) => {
+      const x = m.l + i * (bw + gap);
+      const g = el('g', { class: 'bar', style: `transform-origin: ${x + bw / 2}px ${H - m.b}px` }, bars);
+      el('rect', { x, y: y(v), width: bw, height: H - m.b - y(v), rx: 4, fill: i === n - 1 ? '#0F8A8D' : '#BDBDBD' }, g);
+      const t = el('text', { x: x + bw / 2, y: y(v) - 12, 'text-anchor': 'middle', class: 'svg-text', style: 'font-size:22px;font-weight:700' }, g); t.textContent = fmtDec(v);
+      const yr_t = el('text', { x: x + bw / 2, y: H - m.b + 32, 'text-anchor': 'middle', class: 'svg-muted', style: 'font-size:20px' }, bars); yr_t.textContent = yr;
+    });
+    const cap = el('text', { x: m.l, y: 26, class: 'svg-muted', style: 'font-size:18px' }, bars); cap.textContent = 'Ventes mondiales de voitures électriques, en millions';
+  })();
+
+  /* ---------- Section 3 : courbes ---------- */
+  const chart = document.getElementById('chart');
+  const C = { W: 1000, H: 560, m: { l: 70, r: 30, t: 30, b: 60 } };
+  const cx = (yr) => C.m.l + (yr / 23) * (C.W - C.m.l - C.m.r);
+  const cy = (soh) => C.m.t + (C.H - C.m.t - C.m.b) * (1 - (soh - 40) / 60);
+  const pathFrom = (data, y0) => data.map((v, i) => (i ? 'L' : 'M') + cx(y0 + i).toFixed(1) + ',' + cy(v).toFixed(1)).join(' ');
+  let zoneVie, zoneSeconde, ref50, lbl50, curveG, curveO, curveT, dot;
+  (function buildChart() {
+    const grid = el('g', { class: 'grid' }, chart), axis = el('g', { class: 'axis' }, chart);
+    [50, 60, 70, 80, 90, 100].forEach((v) => {
+      el('line', { x1: C.m.l, x2: C.W - C.m.r, y1: cy(v), y2: cy(v) }, grid);
+      const t = el('text', { x: C.m.l - 14, y: cy(v) + 6, 'text-anchor': 'end', class: 'tick' }, chart); t.textContent = v + ' %';
+    });
+    [0, 5, 10, 15, 20].forEach((v) => { const t = el('text', { x: cx(v), y: C.H - C.m.b + 30, 'text-anchor': 'middle', class: 'tick' }, chart); t.textContent = v; });
+    el('line', { x1: C.m.l, x2: C.W - C.m.r, y1: cy(40), y2: cy(40) }, axis);
+    el('line', { x1: C.m.l, x2: C.m.l, y1: cy(40), y2: cy(100) }, axis);
+    const xl = el('text', { x: C.W - C.m.r, y: C.H - 6, 'text-anchor': 'end', class: 'tick' }, chart); xl.textContent = "années d'usage";
+    const yl = el('text', { x: C.m.l, y: 16, class: 'tick' }, chart); yl.textContent = 'état de santé (SOH), % de la capacité initiale';
+    // zones
+    zoneVie = el('rect', { class: 'zone', x: C.m.l, y: cy(100), width: C.W - C.m.l - C.m.r, height: cy(80) - cy(100), fill: '#EDEDED' }, chart);
+    const zv = el('text', { x: cx(15), y: cy(100) + 30, class: 'lbl', fill: '#595959', opacity: 0 }, chart); zv.textContent = 'Vie sur véhicule'; zoneVie.lbl = zv;
+    zoneSeconde = el('rect', { class: 'zone', x: C.m.l, y: cy(80), width: C.W - C.m.l - C.m.r, height: cy(50) - cy(80), fill: '#DCEEEE' }, chart);
+    const zs = el('text', { x: C.m.l + 16, y: cy(80) + 34, class: 'lbl', fill: '#0F8A8D', opacity: 0 }, chart); zs.textContent = 'Seconde vie, stockage stationnaire'; zoneSeconde.lbl = zs;
+    // références
+    el('line', { class: 'ref', x1: C.m.l, x2: C.W - C.m.r, y1: cy(80), y2: cy(80), stroke: '#D92626' }, chart);
+    const r80 = el('text', { x: C.W - C.m.r, y: cy(80) - 10, 'text-anchor': 'end', class: 'lbl', fill: '#D92626' }, chart); r80.textContent = 'Fin de vie sur véhicule';
+    ref50 = el('line', { class: 'ref', x1: C.m.l, x2: C.W - C.m.r, y1: cy(50), y2: cy(50), stroke: '#8A8A8A', opacity: 0 }, chart);
+    lbl50 = el('text', { x: C.W - C.m.r, y: cy(50) - 10, 'text-anchor': 'end', class: 'lbl', fill: '#595959', opacity: 0 }, chart); lbl50.textContent = 'Fin de seconde vie';
+    // courbes
+    curveG = el('path', { class: 'curve', d: pathFrom(COURBE_ACTUELLE, 0), stroke: '#8A8A8A', pathLength: 1 }, chart);
+    curveO = el('path', { class: 'curve', d: pathFrom(COURBE_PREVENTION, 0), stroke: '#E07B39', pathLength: 1 }, chart);
+    curveT = el('path', { class: 'curve', d: pathFrom(COURBE_SECONDE_VIE, 11), stroke: '#0F8A8D', pathLength: 1 }, chart);
+    dot = el('circle', { cx: cx(11), cy: cy(80), r: 9, fill: '#8A8A8A', stroke: '#F9F9F9', 'stroke-width': 3, opacity: 0 }, chart);
+    // visuel d'appoint : voiture qui glisse vers la maison
+    const v = el('g', { id: 'carHome', opacity: 0, transform: `translate(${cx(1.5)} ${cy(56)})` }, chart);
+    const house = el('g', { transform: 'translate(300 -74)', fill: 'none', stroke: '#0F8A8D', 'stroke-width': 3, 'stroke-linejoin': 'round' }, v);
+    el('path', { d: 'M0 40 L40 6 L80 40 V86 H0 Z' }, house);
+    el('rect', { x: 50, y: 50, width: 18, height: 26, rx: 2, fill: '#0F8A8D', stroke: 'none' }, house);
+    const car = el('g', { id: 'carMove', fill: 'none', stroke: '#1A1A1A', 'stroke-width': 3, 'stroke-linejoin': 'round' }, v);
+    el('path', { d: 'M4 -14 V-26 Q4 -32 10 -32 H24 L34 -44 H66 L78 -32 H96 Q102 -32 102 -26 V-14 Z', fill: '#EDEDED' }, car);
+    el('circle', { cx: 24, cy: -12, r: 8, fill: '#EDEDED' }, car); el('circle', { cx: 82, cy: -12, r: 8, fill: '#EDEDED' }, car);
+    el('rect', { x: 22, y: -22, width: 62, height: 7, rx: 2, fill: '#0F8A8D', stroke: 'none' }, car);
+  })();
+
+  /* ---------- Section 5 : tableau ---------- */
+  (function buildTable() {
+    const tb = document.querySelector('#scoreTable tbody');
+    Object.values(SCORES).forEach((s) => {
+      const tr = document.createElement('tr'); tr.setAttribute('data-enter', '');
+      tr.innerHTML = `<td>${s.label}<small>${s.unite}</small></td><td class="n m num">${fmtDec(s.modele)}</td><td class="n b num">${fmtDec(s.baseline)}</td>`;
+      tb.appendChild(tr);
+    });
+  })();
+
+  /* ---------- Section 8 : vidéo et QR ---------- */
+  (function buildDemo() {
+    const video = document.getElementById('demoVideo'), slot = document.getElementById('videoSlot');
+    video.addEventListener('loadedmetadata', () => slot.classList.add('has'));
+    video.addEventListener('error', () => slot.classList.remove('has'));
+    const qr = document.getElementById('qr');
+    let ok = false;
+    try {
+      if (typeof qrcode !== 'undefined') {
+        const q = qrcode(0, 'M'); q.addData(URL_APPLI); q.make();
+        qr.innerHTML = `<div class="box">${q.createSvgTag({ cellSize: 6, margin: 4, scalable: true })}</div><div><div>Scanner pour ouvrir l'appli</div><div class="url">${URL_APPLI.replace(/^https?:\/\//, '')}</div></div>`;
+        ok = true;
+      }
+    } catch (e) { ok = false; }
+    if (!ok) qr.innerHTML = `<div>Ouvrir l'appli&nbsp;:</div><div class="big-url">${URL_APPLI.replace(/^https?:\/\//, '')}</div>`;
+  })();
+
+  /* ---------- Compteurs ---------- */
+  function counter(node, dur) {
+    const [a, b] = node.dataset.range.split(',').map(Number), unit = node.dataset.unit;
+    const o = { p: 0 };
+    const render = () => { node.textContent = fmtInt.format(Math.round(a * o.p)) + ' à ' + fmtInt.format(Math.round(b * o.p)) + ' ' + unit; };
+    if (!G) return;
+    return G.fromTo(o, { p: 0 }, { p: 1, duration: dur, ease: 'power3.out', onUpdate: render, onComplete: render });
+  }
+
+  /* ---------- Sections : enter / step / final ---------- */
+  const sections = Array.from(document.querySelectorAll('section'));
+  const genericEnter = (sec, tl) => {
+    const items = sec.querySelectorAll('[data-enter]');
+    if (!items.length) return;
+    tl.fromTo(items, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.7 * D, stagger: 0.12 * D, ease: 'power3.out' }, 0);
+  };
+  const SECTIONS = sections.map((sec, i) => ({
+    el: sec, id: sec.id, steps: 0, enterTl: null, stepTls: [],
+    enter() { const tl = G.timeline(); genericEnter(sec, tl); return tl; },
+    final() { this.stepTls.forEach((t) => t.progress(1)); },
+  }));
+
+  // 1. Ouverture : jauge
+  SECTIONS[0].enter = function () {
+    const tl = G.timeline();
+    tl.fromTo('#gaugeFill', { scaleX: 0 }, { scaleX: 1, duration: 2 * D, ease: 'power2.inOut' }, 0);
+    tl.fromTo('#s1 h1', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.8 * D, ease: 'power3.out' }, 0.5 * D);
+    tl.fromTo('#s1 .sub, #s1 .foot span', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.7 * D, stagger: 0.12 * D }, 1.8 * D);
+    return tl;
+  };
+  // 2. Contexte : barres puis chiffre
+  SECTIONS[1].enter = function () {
+    const tl = G.timeline();
+    tl.fromTo('#s2 h2', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.7 * D }, 0);
+    tl.fromTo('#bars .bar', { scaleY: 0, opacity: 0 }, { scaleY: 1, opacity: 1, duration: 0.6 * D, stagger: 0.12 * D, ease: 'power3.out' }, 0.3 * D);
+    tl.fromTo('#s2 .ctx > div, #s2 .sources', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.7 * D, stagger: 0.15 * D }, 1.2 * D);
+    return tl;
+  };
+  // 3. Deux défis : trois temps
+  SECTIONS[2].steps = 3;
+  SECTIONS[2].enter = function () {
+    const tl = G.timeline();
+    tl.fromTo('#s3 h2', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.7 * D }, 0);
+    tl.fromTo('#chart', { opacity: 0 }, { opacity: 1, duration: 0.7 * D }, 0.2 * D);
+    return tl;
+  };
+  (function buildSteps3() {
+    const s = SECTIONS[2];
+    const t1 = G.timeline({ paused: true });
+    t1.to(curveG, { strokeDashoffset: 0, duration: 1.4 * D, ease: 'power1.inOut' }, 0)
+      .to(zoneVie, { opacity: 1, duration: 0.6 * D }, 0.2 * D)
+      .to(zoneVie.lbl, { opacity: 1, duration: 0.4 * D }, 0.5 * D)
+      .to(dot, { opacity: 1, duration: 0.3 * D }, 1.3 * D);
+    const t2 = G.timeline({ paused: true });
+    t2.to(curveO, { strokeDashoffset: 0, duration: 1.5 * D, ease: 'power1.inOut' }, 0)
+      .to(dot, { attr: { cx: cx(13), fill: '#E07B39' }, duration: 1.2 * D, ease: 'power2.inOut' }, 0.3 * D)
+      .fromTo('#msg2', { opacity: 0, x: 20 }, { opacity: 1, x: 0, duration: 0.6 * D }, 0.8 * D);
+    const t3 = G.timeline({ paused: true });
+    t3.to([ref50, lbl50], { opacity: 1, duration: 0.4 * D }, 0)
+      .to(curveT, { strokeDashoffset: 0, duration: 1.5 * D, ease: 'power1.inOut' }, 0)
+      .to(zoneSeconde, { opacity: 1, duration: 0.6 * D }, 0.2 * D)
+      .to(zoneSeconde.lbl, { opacity: 1, duration: 0.4 * D }, 0.5 * D)
+      .fromTo('#msg3', { opacity: 0, x: 20 }, { opacity: 1, x: 0, duration: 0.6 * D }, 0.8 * D)
+      .to('#carHome', { opacity: 1, duration: 0.3 * D }, 0.9 * D)
+      .fromTo('#carMove', { x: 0 }, { x: 250, duration: 0.9 * D, ease: 'power2.inOut' }, 1.0 * D);
+    s.stepTls = [t1, t2, t3];
+  })();
+  // 4. Données : illustration puis étiquettes, capteurs qui pulsent
+  SECTIONS[3].enter = function () {
+    const tl = G.timeline();
+    tl.fromTo('#s4 h2', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.7 * D }, 0);
+    tl.fromTo('#factory, #line, #fleetGroup, #hero, #climate', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.6 * D, stagger: 0.12 * D }, 0.2 * D);
+    tl.fromTo('#fleet .tag-g', { opacity: 0 }, { opacity: 1, duration: 0.5 * D, stagger: 0.2 * D }, 1.0 * D);
+    tl.fromTo('#s4 .final-line', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.6 * D }, 1.9 * D);
+    if (!reduce) G.to('#fleet .pulse', { opacity: 0.25, duration: 0.9, ease: 'sine.inOut', yoyo: true, repeat: -1, stagger: 0.25 });
+    return tl;
+  };
+  // 5. Modèle : fils parcourus, lignes du tableau
+  SECTIONS[4].enter = function () {
+    const tl = G.timeline();
+    tl.fromTo('#s5 h2', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.7 * D }, 0);
+    tl.fromTo('#diagram', { opacity: 0 }, { opacity: 1, duration: 0.6 * D }, 0.2 * D);
+    // points lumineux le long des fils
+    const sparks = document.getElementById('sparks'); sparks.innerHTML = '';
+    ['w1', 'w2', 'w3', 'w4', 'w5', 'w6'].forEach((id, i) => {
+      const path = document.getElementById(id);
+      const c = el('circle', { r: 6, fill: i < 4 ? '#1A1A1A' : (i === 4 ? '#E07B39' : '#0F8A8D'), opacity: 0 }, sparks);
+      const L = path.getTotalLength(), o = { t: 0 };
+      tl.to(c, { opacity: 1, duration: 0.1 * D }, (0.4 + (i < 4 ? i * 0.1 : 0.9 + (i - 4) * 0.1)) * D);
+      tl.to(o, { t: 1, duration: 0.9 * D, ease: 'power1.inOut', onUpdate: () => { const p = path.getPointAtLength(o.t * L); c.setAttribute('cx', p.x); c.setAttribute('cy', p.y); } }, '<');
+      tl.to(c, { opacity: 0, duration: 0.2 * D }, '>-0.1');
+    });
+    tl.fromTo('#s5 [data-enter]', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5 * D, stagger: 0.12 * D }, 0.8 * D);
+    return tl;
+  };
+  // 6 et 7 : cartes et compteurs
+  [5, 6].forEach((i) => {
+    SECTIONS[i].enter = function () {
+      const tl = G.timeline(); genericEnter(this.el, tl);
+      this.el.querySelectorAll('[data-range]').forEach((n) => { const c = counter(n, 1.2 * D); if (c) tl.add(c, 0.4 * D); });
+      return tl;
+    };
+  });
+
+  /* ---------- Navigation ---------- */
+  const dots = document.getElementById('dots');
+  sections.forEach((sec, i) => {
+    const b = document.createElement('button'); b.setAttribute('aria-label', 'Section ' + (i + 1));
+    b.style.setProperty('--dot', sec.dataset.accent || '#0F8A8D');
+    b.addEventListener('click', () => goTo(i, true)); dots.appendChild(b);
+  });
+  const visited = new Set(); const played = sections.map(() => 0);
+  let cur = -1, moving = false;
+  function markDots() { Array.from(dots.children).forEach((b, i) => b.classList.toggle('on', i === cur)); }
+  function arrive(i) {
+    cur = i; markDots();
+    history.replaceState(null, '', '?s=' + (i + 1));
+    const s = SECTIONS[i];
+    if (!G) { visited.add(i); return; }
+    if (visited.has(i)) { if (s.enterTl) s.enterTl.progress(1); s.final(); played[i] = s.steps; return; }
+    visited.add(i); s.enterTl = s.enter();
+  }
+  function goTo(i, viaDots) {
+    if (i < 0 || i >= sections.length || moving) return;
+    moving = true;
+    const target = sections[i];
+    const prefersInstant = reduce;
+    target.scrollIntoView({ behavior: prefersInstant ? 'auto' : 'smooth', block: 'start' });
+    setTimeout(() => arrive(i), prefersInstant ? 0 : 320);
+    setTimeout(() => { moving = false; }, prefersInstant ? 50 : 750);
+  }
+  function next() {
+    if (moving) return;
+    const s = SECTIONS[cur];
+    if (G && played[cur] < s.steps) { s.stepTls[played[cur]].timeScale(1).play(); played[cur]++; return; }
+    goTo(cur + 1);
+  }
+  function prev() {
+    if (moving) return;
+    const s = SECTIONS[cur];
+    if (G && played[cur] > 0) { played[cur]--; s.stepTls[played[cur]].timeScale(1.6).reverse(); return; }
+    goTo(cur - 1);
+  }
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    const k = e.key;
+    if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(k)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); prev(); }
+    else if (k === 'Home') { e.preventDefault(); goTo(0); }
+    else if (k === 'End') { e.preventDefault(); goTo(sections.length - 1); }
+  });
+  // Molette : un geste = une section
+  let acc = 0, lock = false;
+  window.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (lock) return;
+    acc += e.deltaY;
+    if (Math.abs(acc) < 40) return;
+    const dir = acc > 0 ? 1 : -1; acc = 0; lock = true;
+    setTimeout(() => { lock = false; acc = 0; }, 900);
+    if (dir > 0) { if (cur < sections.length - 1) { played[cur] = SECTIONS[cur].steps; SECTIONS[cur].final(); goTo(cur + 1); } }
+    else { if (cur > 0) goTo(cur - 1); }
+  }, { passive: false });
+  // Sécurité : si la position change autrement (barre, lien), resynchroniser
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((en) => { if (en.isIntersecting && !moving) { const i = sections.indexOf(en.target); if (i !== cur) arrive(i); } });
+  }, { threshold: 0.6 });
+  sections.forEach((s) => io.observe(s));
+  // Départ
+  const start = Math.min(sections.length, Math.max(1, parseInt(new URLSearchParams(location.search).get('s') || '1', 10))) - 1;
+  if (start > 0) { sections[start].scrollIntoView({ behavior: 'auto' }); }
+  arrive(start);
+})();
+</script>
+</body>
+</html>

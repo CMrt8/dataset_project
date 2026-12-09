@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Labo de style D.A.T.A.S.E.T.</title>
+<meta name="claude:search" content="Trois scènes de démonstration d'un site cinématique piloté à la molette : grand titre condensé sur un paysage qui défile, traversée d'un contour (pare-brise) qui s'agrandit jusqu'à entrer dans la scène suivante, objet 3D épinglé au centre qui s'ouvre en vue éclatée pendant que le texte change, puis bascule sur fond clair façon page produit. Page sombre puis crème, type scrollytelling, démo de style pour un projet de batteries de voiture électrique.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Un seul monde : nuit chaude de route (scènes 1 et 2), studio noir puis crème (scène 3). */
+  --bg: #07070a;
+  --cream: #f1ece3;
+  --ink: #15120f;
+  --text: #f3efe8;
+  --muted: #a39d93;
+  --warm: #e2a65a;
+  --cyan: #38bdf8;
+  --good: #22c55e;
+  --font-display: "Bebas Neue", "Impact", "Arial Narrow", sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  /* Mise en page : chaque scène est une piste de 300 à 450 vh dont la vue (100 vh) reste collée ; la molette est la seule commande. */
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html.lenis, html.lenis body { height: auto; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-body); overflow-x: hidden; }
+h1, h2, p { margin: 0; }
+.scene { position: relative; }
+.view { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.display { font-family: var(--font-display); text-transform: uppercase; line-height: 0.88; letter-spacing: 0.01em; font-weight: 400; }
+.mono { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); }
+
+/* ---------- Chrome : barre de progression, compteur, grain ---------- */
+.hud { position: fixed; inset: 0 0 auto 0; z-index: 40; display: flex; justify-content: space-between; align-items: center; padding: 18px 28px; pointer-events: none; mix-blend-mode: difference; }
+.hud .mono { color: #fff; }
+.progress { position: fixed; top: 0; left: 0; height: 2px; width: 100%; z-index: 41; background: #fff; transform-origin: left; transform: scaleX(0); mix-blend-mode: difference; }
+.grain { position: fixed; inset: -50%; width: 200%; height: 200%; z-index: 39; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation: grain 0.6s steps(3) infinite; }
+@keyframes grain { 0% { transform: translate(0,0); } 33% { transform: translate(-3%, 2%); } 66% { transform: translate(2%, -3%); } 100% { transform: translate(0,0); } }
+
+/* ---------- Intro ---------- */
+.intro { height: 100vh; height: 100svh; display: grid; place-items: center; text-align: center; padding: 0 24px; }
+.intro .display { font-size: clamp(60px, 14vw, 190px); }
+.intro p { color: var(--muted); max-width: 42ch; margin-top: 18px; font-size: 15px; line-height: 1.6; }
+.intro .hint { margin-top: 40px; display: inline-flex; align-items: center; gap: 12px; }
+.intro .hint i { width: 18px; height: 30px; border: 1.5px solid var(--muted); border-radius: 10px; position: relative; }
+.intro .hint i::after { content: ""; position: absolute; left: 50%; top: 6px; width: 2px; height: 6px; margin-left: -1px; border-radius: 2px; background: var(--text); animation: wheel 1.6s ease-in-out infinite; }
+@keyframes wheel { 0% { transform: translateY(0); opacity: 1; } 70% { transform: translateY(10px); opacity: 0; } 100% { opacity: 0; } }
+
+/* ---------- Scène 1 : la route, le grand titre ---------- */
+#s1 { height: 320vh; }
+#s1 .view { perspective: 700px; }
+.sky { position: absolute; inset: 0; background: linear-gradient(180deg, #06060b 0%, #1a0f10 38%, #4a2316 62%, #0d0a0b 63%); }
+.sun { position: absolute; left: 50%; top: 52%; width: 70vmin; height: 70vmin; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255,170,80,.55), rgba(255,120,60,.18) 45%, transparent 70%); filter: blur(10px); }
+.ridge { position: absolute; left: -10%; right: -10%; bottom: 36%; height: 30vh; background: #120c0c; clip-path: polygon(0 100%, 0 70%, 8% 55%, 16% 68%, 26% 40%, 34% 58%, 45% 30%, 54% 52%, 63% 38%, 72% 60%, 82% 42%, 92% 62%, 100% 50%, 100% 100%); }
+.ridge.far { bottom: 38%; opacity: .6; background: #2a1613; clip-path: polygon(0 100%, 0 60%, 12% 45%, 22% 62%, 30% 36%, 42% 50%, 50% 22%, 60% 48%, 70% 30%, 80% 52%, 90% 34%, 100% 56%, 100% 100%); }
+.ground { position: absolute; left: -50%; right: -50%; bottom: 0; height: 160vh; transform-origin: 50% 100%; transform: rotateX(78deg) translateZ(0);
+  background:
+    linear-gradient(90deg, transparent 49.75%, #e9d9b0 49.75%, #e9d9b0 50.25%, transparent 50.25%) 0 0 / 100% 100% no-repeat,
+    linear-gradient(90deg, transparent 44.5%, #6b5a46 44.5%, #6b5a46 44.9%, transparent 44.9%, transparent 55.1%, #6b5a46 55.1%, #6b5a46 55.5%, transparent 55.5%),
+    #0e0c0d;
+  mask-image: linear-gradient(180deg, transparent 0, #000 25%); -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 25%); }
+.ground::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 0.6%; margin-left: -0.3%; background: repeating-linear-gradient(180deg, #ffe9b8 0 60px, transparent 60px 140px); background-position: 0 var(--dash, 0px); }
+.ground::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(74,35,22,.5), transparent 40%); }
+.title-1 { position: absolute; left: 5vw; bottom: 9vh; z-index: 2; }
+.title-1 .display { font-size: clamp(60px, 12vw, 200px); white-space: nowrap; }
+.title-1 .display span { display: inline-block; }
+.title-1 .mono { margin-top: 10px; color: var(--warm); }
+.spec { position: absolute; right: 5vw; top: 42%; transform: translateY(-50%); z-index: 2; width: min(360px, 42vw); }
+.spec h2 { font-family: var(--font-display); font-size: clamp(30px, 4.2vw, 56px); line-height: .92; text-transform: uppercase; }
+.spec ul { list-style: none; padding: 0; margin: 22px 0 0; border-top: 1px solid rgba(255,255,255,.18); }
+.spec li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.12); font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; }
+.spec li b { font-weight: 500; color: var(--warm); }
+@media (max-width: 760px) { .spec { position: absolute; left: 5vw; right: 5vw; top: 14vh; transform: none; width: auto; } .title-1 .display { font-size: 20vw; } }
+
+/* ---------- Scène 2 : traverser le contour ---------- */
+#s2 { height: 360vh; }
+.inside { position: absolute; inset: 0; background: linear-gradient(180deg, #8ec5ff 0%, #d7ecff 45%, #6fae57 46%, #2f6b32 100%); }
+.inside .sunlit { position: absolute; left: 62%; top: 22%; width: 30vmin; height: 30vmin; border-radius: 50%; background: radial-gradient(closest-side, #fff8e0, rgba(255,240,200,.5) 40%, transparent 70%); }
+.inside .hill { position: absolute; left: -10%; right: -10%; top: 40%; height: 20vh; background: #4f9a44; clip-path: polygon(0 100%, 0 60%, 15% 30%, 30% 55%, 48% 20%, 62% 48%, 78% 25%, 100% 55%, 100% 100%); }
+.inside .road2 { position: absolute; left: 50%; bottom: 0; width: 60vw; height: 54vh; transform: translateX(-50%); background: #4c4a48; clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); }
+.inside .road2::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1.2%; margin-left: -0.6%; background: repeating-linear-gradient(180deg, #fff 0 8%, transparent 8% 18%); }
+.inside .caption { position: absolute; left: 50%; bottom: 12vh; transform: translateX(-50%); text-align: center; color: var(--ink); opacity: 0; }
+.inside .caption .display { font-size: clamp(40px, 8vw, 120px); }
+.inside .caption .mono { color: #2c3a26; }
+/* Le mur : un élément transparent en forme de pare-brise, dont l'ombre portée (300 vmax) peint tout le reste. L'agrandir, c'est passer à travers. */
+.wall { position: absolute; left: 50%; top: 50%; width: 52vmin; height: 34vmin; margin: -17vmin 0 0 -26vmin; border-radius: 46% 46% 10% 10% / 70% 70% 10% 10%; box-shadow: 0 0 0 300vmax #0b0a0c, inset 0 0 40px rgba(0,0,0,.8); transform-origin: 50% 50%; will-change: transform; }
+.wall::after { content: ""; position: absolute; inset: -3%; border-radius: inherit; border: 1.2vmin solid #1d1a1c; }
+.dash { position: absolute; left: 50%; bottom: 0; width: 90vmin; height: 24vh; transform: translateX(-50%); background: linear-gradient(180deg, #17151a, #0b0a0c); border-radius: 40% 40% 0 0 / 60% 60% 0 0; z-index: 2; }
+.dash::before { content: ""; position: absolute; left: 50%; top: 24%; width: 46%; height: 2px; margin-left: -23%; background: linear-gradient(90deg, transparent, var(--cyan), transparent); opacity: .9; box-shadow: 0 0 16px var(--cyan); }
+.title-2 { position: absolute; left: 50%; top: 14vh; transform: translateX(-50%); z-index: 3; text-align: center; }
+.title-2 .display { font-size: clamp(56px, 11vw, 160px); }
+
+/* ---------- Scène 3 : l'objet reste, tout change ---------- */
+#s3 { height: 480vh; }
+#s3 .view { background: var(--bg); transition: none; }
+#cell { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; }
+.behind { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 1; text-align: center; white-space: nowrap; opacity: 0; color: var(--ink); }
+.behind .display { font-size: clamp(48px, 11vw, 170px); line-height: .9; }
+.behind .mono { color: #6c655a; margin-top: 8px; }
+.step { position: absolute; z-index: 3; max-width: 34ch; opacity: 0; }
+.step .mono { color: var(--warm); }
+.step h2 { font-family: var(--font-display); font-size: clamp(40px, 6vw, 86px); line-height: .9; margin-top: 10px; text-transform: uppercase; }
+.step p { color: var(--muted); margin-top: 12px; font-size: 15px; line-height: 1.6; }
+.step.l { left: 6vw; top: 50%; transform: translateY(-50%); }
+.step.r { right: 6vw; top: 50%; transform: translateY(-50%); text-align: right; }
+.step.b { left: 50%; bottom: 4vh; transform: translateX(-50%); text-align: center; }
+.step.b h2 { font-size: clamp(26px, 3.6vw, 48px); }
+.step.b p { color: #5d564c; }
+.step.b h2 { color: var(--ink); }
+.step.b .mono { color: #8a6b3a; }
+@media (max-width: 760px) { .step.l, .step.r { top: auto; bottom: 8vh; transform: none; left: 6vw; right: 6vw; text-align: left; max-width: none; } .step h2 { font-size: 13vw; } }
+
+/* ---------- Recette ---------- */
+.recipe { background: var(--cream); color: var(--ink); padding: 14vh 6vw 16vh; }
+.recipe .display { font-size: clamp(44px, 8vw, 110px); }
+.recipe p.lead { max-width: 60ch; margin-top: 18px; color: #4b443a; line-height: 1.6; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 40px; }
+.card { border: 1px solid #d9d2c5; border-radius: 14px; padding: 20px; background: #f7f3ec; }
+.card .mono { color: #8a6b3a; }
+.card h3 { font-family: var(--font-display); font-size: 30px; margin: 8px 0 6px; text-transform: uppercase; font-weight: 400; }
+.card p { color: #4b443a; font-size: 14px; line-height: 1.55; }
+.card code { font-family: var(--font-mono); font-size: 12px; background: #ebe4d8; padding: 1px 6px; border-radius: 5px; }
+@media (max-width: 900px) { .cards { grid-template-columns: 1fr; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .grain, .intro .hint i::after { animation: none; }
+  .step, .inside .caption { opacity: 1; }
+}
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+<div class="hud"><span class="mono">D.A.T.A.S.E.T. · Labo de style</span><span class="mono" id="counter">00 / 03</span></div>
+<div class="grain" aria-hidden="true"></div>
+
+<section class="intro">
+  <div>
+    <h1 class="display">Trois scènes.</h1>
+    <p>Une seule commande : la molette. Rien à cliquer. Chaque scène reproduit une mécanique vue dans le Short, avec le sujet du projet à la place du pain et de la villa.</p>
+    <div class="hint"><i></i><span class="mono">Défiler</span></div>
+  </div>
+</section>
+
+<!-- 01 · La route : grand titre condensé sur une scène qui bouge en profondeur -->
+<section class="scene" id="s1">
+  <div class="view">
+    <div class="sky"></div>
+    <div class="sun" id="sun"></div>
+    <div class="ridge far" id="ridgeFar"></div>
+    <div class="ridge" id="ridgeNear"></div>
+    <div class="ground" id="ground"></div>
+    <div class="title-1">
+      <h2 class="display" id="t1"><span>Douze</span> <span>mille</span> <span>cycles.</span></h2>
+      <p class="mono">Ce que le compteur ne dit pas</p>
+    </div>
+    <aside class="spec" id="spec">
+      <h2>Ce que la route ne vous dira pas.</h2>
+      <ul>
+        <li><span>Chimie</span><b>LFP</b></li>
+        <li><span>Perte par 100 cycles</span><b>0,70 pt</b></li>
+        <li><span>Âge calendaire</span><b>3 ans 2 mois</b></li>
+        <li><span>Charge rapide</span><b>18 %</b></li>
+        <li><span>Santé prédite</span><b>93,4 %</b></li>
+        <li><span>Remplacement</span><b>2031 · ± 12 mois</b></li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<!-- 02 · Traverser le contour : le pare-brise s'agrandit jusqu'à ce qu'on soit dehors -->
+<section class="scene" id="s2">
+  <div class="view">
+    <div class="inside">
+      <div class="sunlit"></div>
+      <div class="hill"></div>
+      <div class="road2"></div>
+      <div class="caption" id="cap2">
+        <h2 class="display">Vallée verte.</h2>
+        <p class="mono">Santé ≥ 92 % · le décor suit la prédiction</p>
+      </div>
+    </div>
+    <div class="wall" id="wall"></div>
+    <div class="dash" id="dash"></div>
+    <div class="title-2" id="t2">
+      <h2 class="display">Entrer.</h2>
+      <p class="mono">Le pare-brise est le contour. On passe au travers.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 03 · L'objet reste au centre, tout le reste change -->
+<section class="scene" id="s3">
+  <div class="view" id="v3">
+    <div class="behind" id="behind">
+      <h2 class="display">Chargée la nuit.<br>Prête à sept heures.</h2>
+      <p class="mono">Fond clair, texte derrière l'objet : la page produit</p>
+    </div>
+    <canvas id="cell" aria-hidden="true"></canvas>
+    <div class="step l" id="st1"><p class="mono">01 · La cellule</p><h2>Elle s'ouvre.<br>Sans casser.</h2><p>Une cellule 18650, celle des jeux Sandia. L'objet est épinglé ; c'est la molette qui l'ouvre.</p></div>
+    <div class="step r" id="st2"><p class="mono">02 · Le boîtier se lève</p><h2>Trois couches.<br>Une chimie.</h2><p>Cathode, séparateur, anode. La chimie de la cathode fixe la vitesse de perte : LFP 0,70 point par 100 cycles, LMO 1,92.</p></div>
+    <div class="step l" id="st3"><p class="mono">03 · Vue éclatée</p><h2>Ce qu'on<br>mesure.</h2><p>Capacité déchargée à chaque cycle, tension, courant, température. 96 492 cycles sur 61 cellules.</p></div>
+    <div class="step b" id="st4"><p class="mono">04 · Page produit</p><h2>La même scène, en plein jour.</h2><p>Changer le fond, passer le texte derrière l'objet : on est sur le site de la boulangerie.</p></div>
+  </div>
+</section>
+
+<section class="recipe" id="recipe">
+  <h2 class="display">La recette.</h2>
+  <p class="lead">Ce style ne tient pas à une bibliothèque mais à trois règles : une seule commande (la molette), un objet qui reste au centre pendant que tout change autour, et des images qui valent le coup d'être regardées en plein écran.</p>
+  <div class="cards">
+    <div class="card"><p class="mono">Mécanique</p><h3>Piste + vue collée</h3><p>Chaque scène est une piste de 3 à 5 écrans de haut ; la vue reste collée (<code>position: sticky</code>) et la molette fait avancer une timeline GSAP (<code>scrub</code>). Lenis lisse la molette.</p></div>
+    <div class="card"><p class="mono">Contour</p><h3>Le trou qui grandit</h3><p>Un élément transparent en forme de pare-brise avec une ombre portée de 300 vmax : tout le reste est peint. L'agrandir ×12, c'est traverser. Variante : <code>clip-path</code> ou masque SVG.</p></div>
+    <div class="card"><p class="mono">Objet</p><h3>Séquence d'images ou 3D</h3><p>Le pain qui se coupe : 120 à 240 photos jouées sur un canvas au rythme de la molette (ffmpeg sort les images d'une vidéo). Sans photos : un objet three.js dont on tweene les pièces.</p></div>
+    <div class="card"><p class="mono">Typo</p><h3>Condensée, énorme</h3><p>Un titre par scène, trois mots, en capitales condensées (Bebas Neue, Anton, Druk si licence). Le reste en mono 11 px espacé : fiche technique, pas paragraphe.</p></div>
+    <div class="card"><p class="mono">Image</p><h3>Ce qu'il faut fournir</h3><p>Le vrai ingrédient : des photos ou rendus plein écran de l'objet (pack, cellule, voiture). Rendus Blender ou génération d'images, 2 400 px de large, même lumière d'une scène à l'autre.</p></div>
+    <div class="card"><p class="mono">Son et grain</p><h3>Le cinéma</h3><p>Grain animé en surimpression, vignettage, une couleur chaude par scène, texte qui n'apparaît que quand la scène est en place. Ni carte, ni grille, ni bouton tant que l'histoire dure.</p></div>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js"></script>
+<script>
+(function () {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') return;
+  gsap.registerPlugin(ScrollTrigger);
+
+  if (!reduce && typeof Lenis !== 'undefined') {
+    const lenis = new Lenis({ duration: 1.2, smoothWheel: true });
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add((t) => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+  }
+
+  /* Progression et compteur de scène */
+  gsap.to('#progress', { scaleX: 1, ease: 'none', scrollTrigger: { trigger: document.body, start: 'top top', end: 'bottom bottom', scrub: 0.3 } });
+  const counter = document.getElementById('counter');
+  ['#s1', '#s2', '#s3'].forEach((id, i) => {
+    ScrollTrigger.create({ trigger: id, start: 'top center', end: 'bottom center',
+      onEnter: () => counter.textContent = '0' + (i + 1) + ' / 03', onEnterBack: () => counter.textContent = '0' + (i + 1) + ' / 03' });
+  });
+
+  /* ---------- Scène 1 ---------- */
+  const s1 = gsap.timeline({ scrollTrigger: { trigger: '#s1', start: 'top top', end: 'bottom bottom', scrub: 0.8 } });
+  s1.fromTo('#ground', { '--dash': '0px' }, { '--dash': '-1400px', ease: 'none', duration: 10 }, 0)
+    .fromTo('#sun', { scale: 0.7, opacity: 0.4 }, { scale: 1.25, opacity: 1, ease: 'none', duration: 10 }, 0)
+    .fromTo('#ridgeFar', { yPercent: 10 }, { yPercent: -6, ease: 'none', duration: 10 }, 0)
+    .fromTo('#ridgeNear', { yPercent: 16 }, { yPercent: -12, ease: 'none', duration: 10 }, 0)
+    .fromTo('#t1 span', { yPercent: 60, opacity: 0, letterSpacing: '0.18em' }, { yPercent: 0, opacity: 1, letterSpacing: '0.01em', stagger: 0.5, duration: 2.6, ease: 'power3.out' }, 0.4)
+    .fromTo('.title-1 .mono', { opacity: 0 }, { opacity: 1, duration: 1 }, 2.8)
+    .fromTo('#spec', { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 2 }, 4)
+    .fromTo('#spec li', { opacity: 0, y: 10 }, { opacity: 1, y: 0, stagger: 0.35, duration: 1 }, 4.6)
+    .to('.title-1', { opacity: 0.25, duration: 2 }, 7)
+    .to('#s1 .view', { opacity: 0, duration: 0.7 }, 9.3);
+
+  /* ---------- Scène 2 : le contour ---------- */
+  const s2 = gsap.timeline({ scrollTrigger: { trigger: '#s2', start: 'top top', end: 'bottom bottom', scrub: 0.8 } });
+  s2.fromTo('#wall', { scale: 0.9 }, { scale: 14, ease: 'power2.in', duration: 7 }, 1)
+    .fromTo('#dash', { yPercent: 0 }, { yPercent: 120, ease: 'power2.in', duration: 4 }, 2.5)
+    .to('#t2', { opacity: 0, y: -40, duration: 1.5 }, 2)
+    .fromTo('.inside', { scale: 1.25 }, { scale: 1, ease: 'none', duration: 10 }, 0)
+    .to('#cap2', { opacity: 1, y: -10, duration: 1.5 }, 7.5);
+
+  /* ---------- Scène 3 : la cellule ---------- */
+  const ex = { orbit: 0, lift: 0, split: 0, light: 0 };
+  const cell3d = (function () {
+    const canvas = document.getElementById('cell');
+    if (typeof THREE === 'undefined') return null;
+    let renderer;
+    try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { return null; }
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const env = new THREE.Scene();
+    env.add(new THREE.Mesh(new THREE.SphereGeometry(30, 16, 16), new THREE.MeshBasicMaterial({ color: 0x101014, side: THREE.BackSide })));
+    const panel = (w, h, color, k, pos) => { const mat = new THREE.MeshBasicMaterial({ color }); mat.color.multiplyScalar(k); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.copy(pos); m.lookAt(0, 0, 0); env.add(m); };
+    panel(8, 3, 0xffffff, 3, new THREE.Vector3(0, 10, 3));
+    panel(3, 10, 0xffe2b0, 2.4, new THREE.Vector3(-10, 2, 4));
+    panel(3, 10, 0xbfe6ff, 1.6, new THREE.Vector3(10, 1, -3));
+    scene.environment = pmrem.fromScene(env, 0.04).texture; pmrem.dispose();
+    scene.add(new THREE.AmbientLight(0xffffff, 0.2));
+    const key = new THREE.SpotLight(0xffffff, 1.6, 40, 0.5, 0.6); key.position.set(3, 9, 5); scene.add(key);
+    const rim = new THREE.PointLight(0xe2a65a, 0.8, 30); rim.position.set(-5, 2, -4); scene.add(rim);
+
+    const group = new THREE.Group(); group.position.y = -0.5; scene.add(group);
+    const R = 1, H = 3.4;
+    const shellMat = new THREE.MeshPhysicalMaterial({ color: 0x14161c, metalness: 0.65, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.1 });
+    const shell = new THREE.Group();
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 64, 1, true), shellMat); tube.material.side = THREE.DoubleSide; shell.add(tube);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.12, 64), shellMat); top.position.y = H / 2; shell.add(top);
+    const nub = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.16, 48), new THREE.MeshPhysicalMaterial({ color: 0xd8dde6, metalness: 1, roughness: 0.25 })); nub.position.y = H / 2 + 0.12; shell.add(nub);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.012, R + 0.012, 0.3, 64, 1, true), new THREE.MeshStandardMaterial({ color: 0x0e7fb3, emissive: 0x1aa3e0, emissiveIntensity: 0.9, roughness: 0.6, side: THREE.DoubleSide })); band.position.y = -0.9; shell.add(band);
+    group.add(shell);
+    const bottom = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.12, 64), shellMat); bottom.position.y = -H / 2; group.add(bottom);
+    // Le rouleau : trois couches concentriques
+    const layers = [
+      { r: 0.86, color: 0x2b2b2e, rough: 0.9, metal: 0.1, name: 'cathode' },
+      { r: 0.62, color: 0xf1ece3, rough: 0.8, metal: 0.0, name: 'separateur' },
+      { r: 0.42, color: 0xb87333, rough: 0.35, metal: 0.9, name: 'anode' },
+    ].map((l) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(l.r, l.r, H - 0.3, 64), new THREE.MeshPhysicalMaterial({ color: l.color, roughness: l.rough, metalness: l.metal }));
+      group.add(m); return m;
+    });
+
+    function resize() {
+      const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+      renderer.setSize(w, h, false); camera.aspect = w / h;
+      camera.position.set(0, 1.6, w < 760 ? 21 : 16); camera.lookAt(0, 0.3, 0); camera.updateProjectionMatrix();
+    }
+    resize(); new ResizeObserver(resize).observe(canvas);
+    let visible = true; new IntersectionObserver((e) => visible = e[0].isIntersecting).observe(canvas);
+    const bgDark = new THREE.Color(0x101014), bgLight = new THREE.Color(0xf1ece3);
+    function frame(t) {
+      requestAnimationFrame(frame);
+      if (!visible) return;
+      group.rotation.y = 0.35 + ex.orbit * 0.5 + (reduce ? 0 : Math.sin(t * 0.0004) * 0.08);
+      group.rotation.z = 0.28 + ex.orbit * 0.1;
+      shell.position.y = ex.lift * 2.3;
+      shell.rotation.z = -ex.lift * 0.35;
+      layers.forEach((m, i) => { m.position.x = (i - 1) * 2.0 * ex.split; m.position.y = -0.1 + i * 0.25 * ex.split; });
+      key.intensity = 1.6 - ex.light * 0.6; rim.intensity = 0.8 - ex.light * 0.5;
+      scene.environment && (env.children[0].material.color.copy(bgDark).lerp(bgLight, ex.light));
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(frame);
+    return true;
+  })();
+
+  const s3 = gsap.timeline({ scrollTrigger: { trigger: '#s3', start: 'top top', end: 'bottom bottom', scrub: 0.8 } });
+  s3.fromTo('#st1', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 1 }, 0.3)
+    .to('#st1', { opacity: 0, y: -20, duration: 0.8 }, 2.4)
+    .to(ex, { orbit: 1, duration: 3, ease: 'none' }, 0)
+    .to(ex, { lift: 1, duration: 2.4, ease: 'power2.inOut' }, 2.2)
+    .fromTo('#st2', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 1 }, 3.4)
+    .to('#st2', { opacity: 0, y: -20, duration: 0.8 }, 5.6)
+    .to(ex, { split: 1, duration: 2.2, ease: 'power2.inOut' }, 5)
+    .fromTo('#st3', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 1 }, 6.4)
+    .to('#st3', { opacity: 0, y: -20, duration: 0.8 }, 8.4)
+    .to(ex, { split: 0, lift: 0.35, duration: 1.8, ease: 'power2.inOut' }, 8.6)
+    .to('#v3', { backgroundColor: '#f1ece3', duration: 1.6, ease: 'none' }, 8.8)
+    .to(ex, { light: 1, duration: 1.6, ease: 'none' }, 8.8)
+    .to('#behind', { opacity: 1, duration: 1.2 }, 9.4)
+    .fromTo('#st4', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 1 }, 9.8)
+    .to('.hud', { color: '#15120f', duration: 0.5 }, 9);
+
+  window.addEventListener('load', () => ScrollTrigger.refresh());
+})();
+</script>
+</body>
+</html>

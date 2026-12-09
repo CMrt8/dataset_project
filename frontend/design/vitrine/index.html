@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vitrine D.A.T.A.S.E.T.</title>
+<meta name="claude:search" content="Page vitrine du projet D.A.T.A.S.E.T. (Le Wagon, décembre 2026) : prédire la santé, le risque de casse et la date de remplacement d'une batterie de voiture électrique à partir de huit informations. Page sombre qui se déroule au scroll : module de cellules en 3D, chiffres clés, courbes d'usure par chimie, importance des huit données, cinq modèles, architecture Cloud Run, enseignements. Landing page, site de présentation, portfolio data science.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Un seul monde visuel, le « dark industrial » du site du projet : encre bleutée, cyan pour l'action, ambre pour le savoir, vert/ambre/rouge pour la santé. */
+  --bg: #05070c;
+  --bg-2: #0a0e16;
+  --panel: #111724;
+  --line: #1f2a3d;
+  --muted: #8d9bb3;
+  --text: #e9edf4;
+  --accent: #38bdf8;
+  --amber: #fbbf24;
+  --good: #22c55e;
+  --mid: #f59e0b;
+  --bad: #ef4444;
+  /* Couleurs de données (4 chimies), validées sur le fond sombre */
+  --lfp: #338ced; --nmc: #e76624; --nca: #00a888; --lmo: #d28e05;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Mise en page : une colonne de 1120 px, des sections pleine largeur, un hero plein écran avec la 3D derrière le texte. */
+  --col: 1120px;
+  --gutter: clamp(16px, 4vw, 48px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: auto; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: var(--font-display); font-size: 17px; line-height: 1.55;
+  -webkit-font-smoothing: antialiased; overflow-x: hidden;
+}
+a { color: inherit; }
+h1, h2, h3 { text-wrap: balance; margin: 0; letter-spacing: -0.02em; }
+p { margin: 0; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.wrap { width: min(var(--col), 100% - 2 * var(--gutter)); margin-inline: auto; }
+.eyebrow { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.32em; text-transform: uppercase; color: var(--amber); }
+.eyebrow.cyan { color: var(--accent); }
+h2 { font-size: clamp(32px, 5vw, 56px); line-height: 1.02; font-weight: 700; margin-top: 14px; }
+.lede { color: var(--muted); font-size: clamp(16px, 1.6vw, 19px); max-width: 60ch; margin-top: 18px; }
+section { position: relative; padding: clamp(80px, 12vw, 150px) 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+/* ---------- Header ---------- */
+.top {
+  position: fixed; inset: 0 0 auto 0; z-index: 50;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 14px var(--gutter);
+  background: color-mix(in oklab, var(--bg) 62%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--line) 70%, transparent);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+}
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.brand .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--good); box-shadow: 0 0 18px var(--good); }
+.brand span { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.3em; }
+.top nav { display: flex; gap: 22px; }
+.top nav a { font-size: 14px; color: var(--muted); text-decoration: none; }
+.top nav a:hover { color: var(--text); }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; text-decoration: none; cursor: pointer;
+  padding: 10px 18px; border-radius: 999px; font-weight: 600; font-size: 14px; border: 1px solid transparent;
+  transition: transform .2s ease, background .2s ease, border-color .2s ease;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn.primary { background: var(--accent); color: #04121c; }
+.btn.ghost { border-color: var(--line); color: var(--text); background: color-mix(in oklab, var(--panel) 60%, transparent); }
+.btn.ghost:hover { border-color: var(--muted); }
+@media (max-width: 760px) { .top nav { display: none; } }
+
+/* ---------- Hero ---------- */
+.hero {
+  min-height: max(100svh, 820px); padding: 0; display: grid; grid-template-rows: 1fr auto; overflow: hidden;
+  background:
+    radial-gradient(60% 50% at 50% 70%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 70%),
+    radial-gradient(40% 30% at 80% 20%, color-mix(in oklab, var(--amber) 8%, transparent), transparent 70%),
+    var(--bg);
+}
+#hero3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hero-copy { position: relative; z-index: 2; text-align: center; padding: 108px var(--gutter) 0; pointer-events: none; }
+.hero-copy > * { pointer-events: auto; }
+.hero h1 {
+  font-size: clamp(44px, 9vw, 118px); line-height: 0.96; font-weight: 700; letter-spacing: -0.035em;
+  margin: 18px auto 0; max-width: 11ch;
+}
+.hero h1 .w { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+.hero h1 .w > span { display: inline-block; will-change: transform; }
+.hero h1 em { font-style: normal; color: var(--accent); }
+.hero .lede { margin: 22px auto 0; text-align: center; max-width: 56ch; }
+.hero .cta { display: flex; gap: 12px; justify-content: center; margin-top: 30px; flex-wrap: wrap; }
+.hero-foot {
+  position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: end; gap: 16px;
+  padding: 0 var(--gutter) 26px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.18em; color: var(--muted); text-transform: uppercase;
+}
+.scroll-hint { display: flex; align-items: center; gap: 10px; }
+.scroll-hint i { display: block; width: 1px; height: 36px; background: linear-gradient(var(--muted), transparent); animation: hint 1.8s ease-in-out infinite; }
+@keyframes hint { 0% { transform: scaleY(0); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
+.legend-health { display: flex; gap: 14px; }
+.legend-health b { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+
+/* ---------- Marquee ---------- */
+.marquee { overflow: hidden; border-block: 1px solid var(--line); background: var(--bg-2); padding: 14px 0; }
+.marquee .track { display: flex; width: max-content; gap: 48px; animation: marquee 38s linear infinite; font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.12em; color: var(--muted); white-space: nowrap; }
+.marquee .track span b { color: var(--text); font-weight: 600; }
+.marquee .track span::after { content: "·"; margin-left: 48px; color: var(--line); }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* ---------- Statement ---------- */
+.statement h2 { font-size: clamp(28px, 4.6vw, 54px); line-height: 1.12; max-width: 22ch; font-weight: 600; }
+.statement h2 .w { color: color-mix(in oklab, var(--text) 22%, transparent); transition: color .3s; }
+.statement h2 .w.on { color: var(--text); }
+.statement h2 .w.hi.on { color: var(--amber); }
+
+/* ---------- Chiffres ---------- */
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 40px; }
+.tile { border: 1px solid var(--line); background: linear-gradient(180deg, color-mix(in oklab, var(--panel) 80%, transparent), transparent); border-radius: 18px; padding: 24px 22px; }
+.tile .n { font-family: var(--font-mono); font-size: clamp(34px, 4.2vw, 54px); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.tile .n small { font-size: 0.45em; color: var(--muted); margin-left: 4px; }
+.tile .l { color: var(--muted); margin-top: 10px; font-size: 15px; }
+.source { color: var(--muted); font-size: 13px; margin-top: 18px; }
+@media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 420px) { .tiles { grid-template-columns: 1fr; } }
+
+/* ---------- Chart chimies ---------- */
+.chart-wrap { margin-top: 36px; border: 1px solid var(--line); border-radius: 22px; background: var(--bg-2); padding: 22px; position: relative; }
+.chart-wrap svg { width: 100%; height: auto; display: block; overflow: visible; }
+.chart-wrap .grid line { stroke: var(--line); stroke-width: 1; }
+.chart-wrap .axis text { fill: var(--muted); font-family: var(--font-mono); font-size: 12px; }
+.chart-wrap .thr { stroke: var(--bad); stroke-dasharray: 4 6; stroke-width: 1.2; opacity: .8; }
+.chart-wrap .thr-label { fill: var(--bad); font-family: var(--font-mono); font-size: 12px; }
+.chart-wrap .serie { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.chart-wrap .end { font-family: var(--font-mono); font-size: 13px; font-weight: 600; }
+.chart-wrap .end circle { stroke: var(--bg-2); stroke-width: 2; }
+.chart-wrap .cross { opacity: 0; transition: opacity .15s; }
+.chart-wrap .cross line { stroke: var(--muted); stroke-dasharray: 2 4; }
+.chart-wrap .cross circle { stroke: var(--bg-2); stroke-width: 2; }
+.tip { position: absolute; pointer-events: none; opacity: 0; transition: opacity .15s; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; min-width: 150px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.tip b { display: block; color: var(--muted); font-weight: 500; margin-bottom: 4px; }
+.tip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.chem-legend { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 18px; }
+.chem { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; background: color-mix(in oklab, var(--panel) 50%, transparent); }
+.chem .name { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-weight: 600; }
+.chem .name i { width: 10px; height: 10px; border-radius: 3px; }
+.chem .rate { font-family: var(--font-mono); font-size: 22px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.chem .rate small { font-size: 12px; color: var(--muted); }
+.chem .rul { color: var(--muted); font-size: 13px; margin-top: 4px; }
+@media (max-width: 760px) { .chem-legend { grid-template-columns: repeat(2, 1fr); } .chart-wrap { padding: 14px; } }
+
+/* ---------- 8 données ---------- */
+.split2 { display: grid; grid-template-columns: 1fr 1.25fr; gap: 56px; align-items: start; }
+.feats { display: grid; gap: 10px; }
+.feat { display: grid; grid-template-columns: 160px 1fr 56px; align-items: center; gap: 14px; font-size: 15px; }
+.feat .lab { color: var(--text); }
+.feat .lab small { display: block; color: var(--muted); font-family: var(--font-mono); font-size: 11px; }
+.feat .bar { height: 10px; border-radius: 999px; background: color-mix(in oklab, var(--panel) 80%, transparent); overflow: hidden; }
+.feat .bar i { display: block; height: 100%; width: var(--w); border-radius: 999px; background: linear-gradient(90deg, var(--amber), #f97316); transform-origin: left; }
+.feat .val { font-family: var(--font-mono); text-align: right; color: var(--muted); font-size: 13px; }
+.callout { margin-top: 28px; border-left: 2px solid var(--amber); padding: 6px 0 6px 18px; color: var(--muted); }
+.callout b { color: var(--text); }
+.big-eq { display: flex; align-items: baseline; gap: 14px; margin-top: 30px; font-family: var(--font-mono); }
+.big-eq .n { font-size: clamp(46px, 7vw, 92px); font-weight: 600; line-height: 1; color: var(--amber); }
+.big-eq .t { color: var(--muted); max-width: 22ch; font-family: var(--font-display); }
+@media (max-width: 900px) { .split2 { grid-template-columns: 1fr; gap: 32px; } .feat { grid-template-columns: 130px 1fr 52px; } }
+
+/* ---------- Modèles (horizontal) ---------- */
+.h-wrap { padding: 0; }
+.h-pin { padding: clamp(80px, 10vw, 120px) 0 60px; }
+.h-head { margin-bottom: 36px; }
+.track-h { display: flex; gap: 20px; padding-left: max(var(--gutter), calc((100vw - var(--col)) / 2)); padding-right: var(--gutter); width: max-content; }
+.mcard {
+  width: min(440px, 82vw); flex: 0 0 auto; border-radius: 24px; padding: 28px; min-height: 420px; display: flex; flex-direction: column;
+  border: 1px solid var(--line); background: linear-gradient(160deg, color-mix(in oklab, var(--panel) 90%, transparent), var(--bg-2));
+  position: relative; overflow: hidden;
+}
+.mcard::before { content: ""; position: absolute; inset: -40% auto auto -20%; width: 70%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in oklab, var(--tone) 22%, transparent), transparent); pointer-events: none; }
+.mcard .idx { font-family: var(--font-mono); font-size: 12px; color: var(--tone); letter-spacing: 0.2em; }
+.mcard h3 { font-size: 26px; margin-top: 10px; line-height: 1.1; }
+.mcard .target { color: var(--muted); font-family: var(--font-mono); font-size: 12px; margin-top: 8px; }
+.mcard .score { margin-top: auto; padding-top: 26px; }
+.mcard .score .n { font-family: var(--font-mono); font-size: clamp(40px, 4vw, 56px); font-weight: 600; line-height: 1; color: var(--text); }
+.mcard .score .n small { font-size: 0.38em; color: var(--muted); font-weight: 500; margin-left: 6px; }
+.mcard .score .d { color: var(--muted); font-size: 14px; margin-top: 8px; }
+.mcard .algo { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+.mcard .algo b { color: var(--text); font-weight: 500; }
+.mcard .pill { position: absolute; top: 24px; right: 24px; font-family: var(--font-mono); font-size: 11px; padding: 4px 10px; border-radius: 999px; border: 1px solid color-mix(in oklab, var(--tone) 60%, transparent); color: var(--tone); }
+@media (max-width: 899px) {
+  .track-h { overflow-x: auto; scroll-snap-type: x mandatory; width: auto; padding-left: var(--gutter); scrollbar-width: none; }
+  .track-h::-webkit-scrollbar { display: none; }
+  .mcard { scroll-snap-align: start; min-width: 0; }
+}
+
+/* ---------- Pipeline ---------- */
+.pipe { margin-top: 40px; display: grid; grid-template-columns: 1fr 110px 1fr; gap: 0 0; align-items: stretch; }
+.node { border: 1px solid color-mix(in oklab, var(--tone) 55%, transparent); border-radius: 18px; padding: 18px 20px; background: var(--bg-2); box-shadow: 0 0 40px color-mix(in oklab, var(--tone) 10%, transparent); }
+.node .k { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.25em; text-transform: uppercase; color: var(--tone); }
+.node .t { font-family: var(--font-mono); font-weight: 600; margin-top: 6px; }
+.node .s { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.conn { position: relative; display: flex; align-items: center; justify-content: center; }
+.conn::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--line); }
+.conn::after { content: ""; position: absolute; top: 50%; left: 0; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); animation: pulse-x 2.2s cubic-bezier(.4,0,.2,1) infinite; }
+.conn.back::after { background: var(--amber); box-shadow: 0 0 12px var(--amber); animation-direction: reverse; }
+.conn span { position: relative; z-index: 1; font-family: var(--font-mono); font-size: 10px; color: var(--muted); background: var(--bg); padding: 2px 6px; text-align: center; }
+@keyframes pulse-x { 0% { left: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { left: calc(100% - 8px); opacity: 0; } }
+.conn.v { grid-column: 1; height: 70px; }
+.conn.v::before { left: 50%; right: auto; top: 0; bottom: 0; width: 1px; height: auto; }
+.conn.v::after { left: 50%; top: 0; margin-left: -4px; margin-top: 0; animation-name: pulse-y; }
+@keyframes pulse-y { 0% { top: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { top: calc(100% - 8px); opacity: 0; } }
+.pipe .gap { grid-column: 2 / 4; }
+.steps { margin-top: 44px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; counter-reset: s; }
+.step { border-top: 1px solid var(--line); padding-top: 14px; font-size: 14px; color: var(--muted); }
+.step::before { counter-increment: s; content: "0" counter(s); display: block; font-family: var(--font-mono); color: var(--accent); font-size: 12px; margin-bottom: 8px; }
+.step b { color: var(--text); font-weight: 500; }
+@media (max-width: 760px) {
+  .pipe { grid-template-columns: 1fr; }
+  .conn:not(.v) { height: 70px; }
+  .conn:not(.v)::before { left: 50%; right: auto; top: 0; bottom: 0; width: 1px; height: auto; }
+  .conn:not(.v)::after { left: 50%; top: 0; margin-left: -4px; margin-top: 0; animation-name: pulse-y; }
+  .conn.back::after { animation-direction: reverse; }
+  .pipe .gap { display: none; }
+  .steps { grid-template-columns: 1fr 1fr; }
+}
+
+/* ---------- Enseignements ---------- */
+.learn { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 40px; }
+.lcard { border: 1px solid var(--line); border-radius: 22px; padding: 26px; background: var(--bg-2); }
+.lcard .n { font-family: var(--font-mono); font-size: clamp(44px, 5vw, 68px); font-weight: 600; line-height: 1; color: var(--accent); }
+.lcard .n small { font-size: 0.4em; color: var(--muted); margin-left: 4px; }
+.lcard h3 { font-size: 20px; margin-top: 14px; }
+.lcard p { color: var(--muted); font-size: 14px; margin-top: 10px; }
+.quote { margin-top: 56px; font-size: clamp(24px, 3.4vw, 40px); line-height: 1.2; font-weight: 600; max-width: 26ch; }
+.quote span { color: var(--amber); }
+@media (max-width: 900px) { .learn { grid-template-columns: 1fr; } }
+
+/* ---------- Équipe / footer ---------- */
+.team { background: linear-gradient(180deg, var(--bg), var(--bg-2)); border-top: 1px solid var(--line); }
+.people { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.people span { border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; font-size: 15px; }
+.people span.m { color: var(--muted); }
+.final { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 36px; }
+footer { padding: 30px var(--gutter) 40px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); }
+footer .wrap { display: grid; gap: 6px; }
+
+/* Repli sans mouvement */
+@media (prefers-reduced-motion: reduce) {
+  .marquee .track, .scroll-hint i, .conn::after { animation: none; }
+  .chart-wrap .serie { stroke-dashoffset: 0; }
+  .statement h2 .w { color: var(--text); }
+  .feat .bar i { transform: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="#top" aria-label="D.A.T.A.S.E.T., haut de page"><i class="dot"></i><span>D.A.T.A.S.E.T.</span></a>
+  <nav aria-label="Sections">
+    <a href="#donnees">Données</a>
+    <a href="#chimies">Chimies</a>
+    <a href="#huit">Huit données</a>
+    <a href="#modeles">Modèles</a>
+    <a href="#methode">Méthode</a>
+  </nav>
+  <a class="btn ghost" href="https://datasett-web-mmumeq2a3q-ew.a.run.app" target="_blank" rel="noreferrer">Essayer le site ↗</a>
+</header>
+
+<section class="hero" id="top">
+  <canvas id="hero3d" aria-hidden="true"></canvas>
+  <div class="hero-copy">
+    <p class="eyebrow">Le Wagon · Projet final · Décembre 2026</p>
+    <h1 id="title">Elle s'use. <em>On sait quand.</em></h1>
+    <p class="lede">D.A.T.A.S.E.T. prédit la santé, le risque de casse et la date de remplacement d'une batterie de voiture électrique, à partir de huit informations que le véhicule connaît déjà.</p>
+    <div class="cta">
+      <a class="btn primary" href="#donnees">Découvrir le projet</a>
+      <a class="btn ghost" href="https://datasett-web-mmumeq2a3q-ew.a.run.app" target="_blank" rel="noreferrer">Monter dans le cockpit ↗</a>
+    </div>
+  </div>
+  <div class="hero-foot">
+    <div class="scroll-hint"><i></i><span>Défiler</span></div>
+    <div class="legend-health" aria-label="Couleur des cellules selon la santé prédite">
+      <span><b style="background:var(--good)"></b>SOH ≥ 92 %</span>
+      <span><b style="background:var(--mid)"></b>≈ 84 %</span>
+      <span><b style="background:var(--bad)"></b>≤ 77 %</span>
+    </div>
+  </div>
+</section>
+
+<div class="marquee" aria-hidden="true">
+  <div class="track">
+    <span><b>50 000</b> observations</span><span><b>2 600</b> batteries</span><span><b>35</b> colonnes</span><span><b>4</b> cibles</span><span><b>5</b> modèles en ligne</span><span><b>8</b> données en entrée</span><span><b>2</b> services Cloud Run</span><span><b>6,4 mois</b> d'erreur sur la date</span>
+    <span><b>50 000</b> observations</span><span><b>2 600</b> batteries</span><span><b>35</b> colonnes</span><span><b>4</b> cibles</span><span><b>5</b> modèles en ligne</span><span><b>8</b> données en entrée</span><span><b>2</b> services Cloud Run</span><span><b>6,4 mois</b> d'erreur sur la date</span>
+  </div>
+</div>
+
+<section class="statement" id="question">
+  <div class="wrap">
+    <h2 id="stmt">Une batterie perd de la capacité à chaque cycle, et vieillit même à l'arrêt. Le dataset en suit 2 600 pendant six ans. Nous avons appris à lire cette usure dans <b>huit chiffres</b>.</h2>
+  </div>
+</section>
+
+<section id="donnees">
+  <div class="wrap">
+    <p class="eyebrow">Les données</p>
+    <h2>Un jeu de données public, quatre cibles à prédire.</h2>
+    <p class="lede">« EV Battery Health &amp; Degradation » (Kaggle) suit des batteries de voitures électriques au fil de leur vie : usage, conditions, état de santé. Chaque batterie est relevée une vingtaine de fois.</p>
+    <div class="tiles">
+      <div class="tile"><div class="n" data-count="50000">0</div><div class="l">observations</div></div>
+      <div class="tile"><div class="n" data-count="2600">0</div><div class="l">batteries suivies</div></div>
+      <div class="tile"><div class="n" data-count="35">0</div><div class="l">colonnes, dont 4 cibles</div></div>
+      <div class="tile"><div class="n" data-count="6"><span>0</span><small>ans</small></div><div class="l">de suivi, 2020 à 2026</div></div>
+    </div>
+    <p class="source">Cibles : état de santé (SOH, en %), cycles de charge restants avant 80 % (RUL), catégorie de dégradation, niveau de risque. Rapport d'exploration du 2 décembre 2026.</p>
+  </div>
+</section>
+
+<section id="chimies">
+  <div class="wrap">
+    <p class="eyebrow">Le premier facteur</p>
+    <h2>La chimie décide de la vitesse d'usure.</h2>
+    <p class="lede">À cycles égaux, une cellule LMO perd près de trois fois plus de capacité qu'une LFP. Chimie, cycles et âge expliquent l'essentiel ; chaleur, profondeur de décharge et charge rapide déplacent le reste de 5 à 15 %.</p>
+
+    <div class="chart-wrap" id="chartwrap">
+      <svg id="chart" viewBox="0 0 900 420" role="img" aria-label="Capacité restante en fonction des cycles de charge pour quatre chimies, LFP, NMC, NCA et LMO ; le seuil de remplacement est à 80 %"></svg>
+      <div class="tip" id="tip"></div>
+    </div>
+
+    <div class="chem-legend">
+      <div class="chem"><div class="name"><i style="background:var(--lfp)"></i>LFP</div><div class="rate">0,70 <small>pt / 100 cycles</small></div><div class="rul">RUL moyen 3 055 cycles</div></div>
+      <div class="chem"><div class="name"><i style="background:var(--nmc)"></i>NMC</div><div class="rate">1,33 <small>pt / 100 cycles</small></div><div class="rul">RUL moyen 998 cycles</div></div>
+      <div class="chem"><div class="name"><i style="background:var(--nca)"></i>NCA</div><div class="rate">1,42 <small>pt / 100 cycles</small></div><div class="rul">RUL moyen 782 cycles</div></div>
+      <div class="chem"><div class="name"><i style="background:var(--lmo)"></i>LMO</div><div class="rate">1,92 <small>pt / 100 cycles</small></div><div class="rul">RUL moyen 466 cycles</div></div>
+    </div>
+    <p class="source">Perte de SOH par 100 cycles, par chimie, mesurée dans le dataset (§ 4 du rapport). Les courbes sont la pente moyenne de chaque chimie, à partir d'une batterie neuve.</p>
+  </div>
+</section>
+
+<section id="huit">
+  <div class="wrap split2">
+    <div>
+      <p class="eyebrow">L'entrée des modèles</p>
+      <h2>Huit données suffisent.</h2>
+      <p class="lede">Le dataset en propose 29 sur l'usage et le contexte. Un gradient boosting sur ces huit-là fait la même erreur que sur toute la télémétrie : les autres colonnes n'apportent rien.</p>
+      <div class="big-eq"><div class="n" id="eq">0,88</div><div class="t">point d'erreur sur le SOH, avec 8 colonnes comme avec 29.</div></div>
+      <div class="callout"><b>Ce que la voiture sait déjà.</b> Compteur du BMS, date de mise en service, fiche constructeur, sondes : aucune mesure de laboratoire.</div>
+    </div>
+    <div class="feats" id="feats">
+      <div class="feat"><div class="lab">Cycles de charge<small>cycle_count</small></div><div class="bar"><i style="--w:100%"></i></div><div class="val">+2,50</div></div>
+      <div class="feat"><div class="lab">Âge<small>battery_age_days</small></div><div class="bar"><i style="--w:70.4%"></i></div><div class="val">+1,76</div></div>
+      <div class="feat"><div class="lab">Chimie<small>chemistry</small></div><div class="bar"><i style="--w:70%"></i></div><div class="val">+1,75</div></div>
+      <div class="feat"><div class="lab">Énergie transitée<small>total_energy_throughput_kwh</small></div><div class="bar"><i style="--w:19.2%"></i></div><div class="val">+0,48</div></div>
+      <div class="feat"><div class="lab">Capacité du pack<small>pack_capacity_kwh</small></div><div class="bar"><i style="--w:3.6%"></i></div><div class="val">+0,09</div></div>
+      <div class="feat"><div class="lab">Température<small>avg_ambient_temp_c</small></div><div class="bar"><i style="--w:2.4%"></i></div><div class="val">+0,06</div></div>
+      <div class="feat"><div class="lab">Profondeur de décharge<small>avg_depth_of_discharge_pct</small></div><div class="bar"><i style="--w:2%"></i></div><div class="val">+0,05</div></div>
+      <div class="feat"><div class="lab">Part de charge rapide<small>fast_charge_ratio</small></div><div class="bar"><i style="--w:1.2%"></i></div><div class="val">+0,03</div></div>
+      <p class="source">Hausse de l'erreur du modèle SOH, en points, quand on mélange la colonne au hasard (importance par permutation).</p>
+    </div>
+  </div>
+</section>
+
+<section class="h-wrap" id="modeles">
+  <div class="h-pin" id="hpin">
+    <div class="wrap h-head">
+      <p class="eyebrow cyan">Cinq modèles</p>
+      <h2>Un modèle par question.</h2>
+      <p class="lede">Scores mesurés sur des batteries absentes de l'entraînement, en ne donnant au modèle que les huit informations envoyées par le site. Jamais arrondis à la hausse.</p>
+    </div>
+    <div class="track-h" id="track">
+      <article class="mcard" style="--tone:var(--good)">
+        <span class="pill">Indicateur</span>
+        <div class="idx">01</div>
+        <h3>État de santé</h3>
+        <div class="target">state_of_health_pct · capacité restante en %</div>
+        <div class="score"><div class="n">0,98<small>pt d'erreur</small></div><div class="d">R² 0,95. Le plancher de bruit du dataset est à 0,65 : la marge restante est mince.</div></div>
+        <div class="algo"><b>HistGradientBoosting</b> (scikit-learn). Capte l'accélération de la perte sans préparation et tolère les valeurs manquantes.</div>
+      </article>
+      <article class="mcard" style="--tone:var(--bad)">
+        <span class="pill">MVP</span>
+        <div class="idx">02</div>
+        <h3>Risque de casse</h3>
+        <div class="target">failure_risk_label · à risque ou pas</div>
+        <div class="score"><div class="n">94 %<small>d'alertes justes</small></div><div class="d">Précision équilibrée 0,75 : une batterie à risque sur deux repérée, et le modèle se trompe rarement quand il alerte.</div></div>
+        <div class="algo"><b>Régression logistique</b> à deux classes, pondérée par classe. La question la plus directe pour un conducteur.</div>
+      </article>
+      <article class="mcard" style="--tone:var(--accent)">
+        <span class="pill">MVP</span>
+        <div class="idx">03</div>
+        <h3>Durée de vie restante</h3>
+        <div class="target">remaining_useful_life_cycles · cycles avant SOH &lt; 80 %</div>
+        <div class="score"><div class="n">968<small>cycles d'erreur</small></div><div class="d">R² 0,139. Un premier modèle lisible, posé comme référence ; la version avec la chimie est prête dans le code.</div></div>
+        <div class="algo"><b>Régression linéaire</b>, 5 variables. La chimie seule explique R² 0,73 du RUL : c'est la prochaine mise en ligne.</div>
+      </article>
+      <article class="mcard" style="--tone:var(--mid)">
+        <span class="pill">Indicateur</span>
+        <div class="idx">04</div>
+        <h3>Catégorie de dégradation</h3>
+        <div class="target">degradation_category · normale, accélérée, critique</div>
+        <div class="score"><div class="n">0,66<small>précision équilibrée</small></div><div class="d">Les cas critiques sont rares (1,4 % des lignes) : un boosting pondéré les repère mieux qu'un modèle linéaire.</div></div>
+        <div class="algo"><b>XGBoost</b>, pondéré par classe.</div>
+      </article>
+      <article class="mcard" style="--tone:var(--amber)">
+        <span class="pill">Nouveau · 7 déc.</span>
+        <div class="idx">05</div>
+        <h3>Date de remplacement</h3>
+        <div class="target">mois avant SOH &lt; 80 % · depuis le SOH prédit, la chimie, l'âge, les km</div>
+        <div class="score"><div class="n">6,4<small>mois d'erreur</small></div><div class="d">Médiane 4,9 mois, 85 % des batteries à ±12 mois, sur 566 batteries vues franchir 80 %.</div></div>
+        <div class="algo"><b>Régression linéaire par chimie</b> (km, âge), projetée mois par mois, fourchette p10 / p90. Répond à la question qui suit le RUL : quand ?</div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="methode">
+  <div class="wrap">
+    <p class="eyebrow cyan">La méthode</p>
+    <h2>Comment une question devient une prédiction.</h2>
+    <p class="lede">Tout tourne sur Google Cloud. Le site et l'API sont deux services Cloud Run séparés ; les modèles entraînés sont des fichiers dans un bucket, chargés au démarrage.</p>
+
+    <div class="pipe">
+      <div class="node" style="--tone:#a78bfa"><div class="k">Votre navigateur</div><div class="t">Site React · three.js</div><div class="s">cockpit, vue voiture, pack 3D</div></div>
+      <div class="conn"><span>télécharge</span></div>
+      <div class="node" style="--tone:var(--accent)"><div class="k">Cloud Run</div><div class="t">datasett-web</div><div class="s">nginx, fichiers statiques</div></div>
+      <div class="conn v back"><span>POST /predict</span></div>
+      <div class="gap"></div>
+      <div class="node" style="--tone:var(--good)"><div class="k">Cloud Run</div><div class="t">datasett-api</div><div class="s">FastAPI · scikit-learn · GET /health</div></div>
+      <div class="conn"><span>au démarrage</span></div>
+      <div class="node" style="--tone:var(--amber)"><div class="k">Cloud Storage</div><div class="t">bucket des modèles</div><div class="s">models/*.joblib, 5 modèles</div></div>
+    </div>
+
+    <div class="steps">
+      <div class="step"><b>Choisir une voiture</b> ou régler les curseurs : chimie, cycles, âge, capacité, température, décharge, charge rapide.</div>
+      <div class="step"><b>Le site envoie 8 données</b> à l'API, en HTTPS. Rien d'autre.</div>
+      <div class="step"><b>L'API impute le reste</b> : médiane d'entraînement, ou valeur manquante selon le modèle.</div>
+      <div class="step"><b>Cinq modèles répondent</b> : santé, risque, cycles restants, catégorie, date.</div>
+      <div class="step"><b>Un modèle absent renvoie null</b> : le site affiche « bientôt disponible », jamais une fausse valeur.</div>
+    </div>
+  </div>
+</section>
+
+<section id="appris">
+  <div class="wrap">
+    <p class="eyebrow">Ce qu'on a appris</p>
+    <h2>Les chiffres ont des limites. On les a mesurées.</h2>
+    <div class="learn">
+      <div class="lcard"><div class="n" data-count="0.85" data-dec="2">0</div><h3>point de bruit, incompressible</h3><p>Le SOH fluctue de 0,85 point autour de la trajectoire de sa propre batterie, tiré au hasard à chaque relevé. Aucun modèle ne descendra sous 0,65 à 0,7 point d'erreur.</p></div>
+      <div class="lcard"><div class="n" data-count="86"><span>0</span><small>%</small></div><h3>de l'écart d'usure est invisible</h3><p>L'usage et le contexte n'expliquent que 9 à 14 % de la différence de vitesse de vieillissement entre deux batteries. Le reste est un facteur propre à chacune, absent des colonnes.</p></div>
+      <div class="lcard"><div class="n" data-count="1"><span>0</span><small>point</small></div><h3>gagné avec 100 cycles d'historique</h3><p>Sur 52 cellules réelles (Sandia, benchmark BatteryLife), connaître le protocole vaut 19,9 % d'erreur ; y ajouter les 100 premiers cycles descend à 18,9 %.</p></div>
+    </div>
+    <p class="quote">La durée de vie dépend de <span>ce qu'on fait subir à la batterie</span>, pas de sa trajectoire initiale. Sur données synthétiques comme sur cellules réelles.</p>
+    <p class="source">Rapport d'exploration (2 déc.), séries temporelles (7 et 8 déc. 2026). Le dataset Kaggle est synthétique : les scores disent ce que les modèles retrouvent de son générateur.</p>
+  </div>
+</section>
+
+<section class="team" id="equipe">
+  <div class="wrap">
+    <p class="eyebrow cyan">L'équipe</p>
+    <h2>Quatre personnes, trois semaines, un cockpit.</h2>
+    <p class="lede">Projet final du bootcamp Data Science de Le Wagon. Démo le 5 décembre 2026.</p>
+    <div class="people"><span>Thomas</span><span>Corentin</span><span>Fabian</span><span>Raphaël</span><span class="m">encadrés par Ben</span></div>
+    <div class="final">
+      <a class="btn primary" href="https://datasett-web-mmumeq2a3q-ew.a.run.app" target="_blank" rel="noreferrer">Monter dans le cockpit ↗</a>
+      <a class="btn ghost" href="https://datasett-api-mmumeq2a3q-ew.a.run.app/docs" target="_blank" rel="noreferrer">Documentation de l'API ↗</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>Chiffres : rapport d'exploration du 2 décembre 2026, mesures des modèles en ligne des 3, 4 et 7 décembre 2026, séries temporelles des 7 et 8 décembre.</p>
+    <p>Données : « EV Battery Health &amp; Degradation » (Kaggle) ; BatteryLife, sous-jeu Sandia (Zenodo, CC-BY-4.0).</p>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js"></script>
+<script>
+(function () {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hasGsap = typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined';
+  if (hasGsap) gsap.registerPlugin(ScrollTrigger);
+  const fmt = new Intl.NumberFormat('fr-FR');
+
+  /* ---------- Scroll fluide ---------- */
+  let lenis = null;
+  if (hasGsap && !reduce && typeof Lenis !== 'undefined') {
+    lenis = new Lenis({ duration: 1.15, smoothWheel: true });
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add((t) => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+  }
+  document.querySelectorAll('a[href^="#"]').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      const target = document.querySelector(a.getAttribute('href'));
+      if (!target) return;
+      e.preventDefault();
+      if (lenis) lenis.scrollTo(target, { offset: -70 });
+      else target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      history.replaceState(null, '', a.getAttribute('href'));
+    });
+  });
+
+  /* ---------- Découpe du titre en mots ---------- */
+  function splitWords(el, keepBold) {
+    const nodes = Array.from(el.childNodes);
+    el.textContent = '';
+    nodes.forEach((node) => {
+      const bold = node.nodeName === 'B' || node.nodeName === 'EM';
+      const text = node.textContent;
+      text.split(/(\s+)/).forEach((part) => {
+        if (!part) return;
+        if (/^\s+$/.test(part)) { el.appendChild(document.createTextNode(' ')); return; }
+        const w = document.createElement('span');
+        w.className = 'w' + (bold && keepBold ? ' hi' : '');
+        if (node.nodeName === 'EM') w.style.color = 'var(--accent)';
+        const inner = document.createElement('span');
+        inner.textContent = part;
+        w.appendChild(inner);
+        el.appendChild(w);
+      });
+    });
+    return el.querySelectorAll('.w');
+  }
+  const titleWords = splitWords(document.getElementById('title'), false);
+  const stmtWords = splitWords(document.getElementById('stmt'), true);
+
+  /* ---------- Hero : module de cellules en 3D ---------- */
+  const hero3d = (function () {
+    const canvas = document.getElementById('hero3d');
+    if (typeof THREE === 'undefined') { canvas.remove(); return null; }
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    } catch (e) { canvas.remove(); return null; }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.0;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+
+    // Environnement de studio : une sphère sombre et quatre panneaux lumineux, pour des reflets sur le vernis.
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const env = new THREE.Scene();
+    env.add(new THREE.Mesh(new THREE.SphereGeometry(30, 16, 16), new THREE.MeshBasicMaterial({ color: 0x070b14, side: THREE.BackSide })));
+    function panel(w, h, color, intensity, pos) {
+      const mat = new THREE.MeshBasicMaterial({ color });
+      mat.color.multiplyScalar(intensity);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+      m.position.copy(pos); m.lookAt(0, 0, 0); env.add(m);
+    }
+    panel(10, 4, 0xffffff, 2.4, new THREE.Vector3(0, 12, 2));
+    panel(6, 10, 0x38bdf8, 3, new THREE.Vector3(-12, 3, 4));
+    panel(6, 10, 0xfbbf24, 2.2, new THREE.Vector3(12, 2, -2));
+    panel(14, 3, 0xffffff, 1.4, new THREE.Vector3(0, -1, 14));
+    scene.environment = pmrem.fromScene(env, 0.03).texture;
+    pmrem.dispose();
+
+    scene.add(new THREE.AmbientLight(0x8da2c0, 0.25));
+    const key = new THREE.DirectionalLight(0xffffff, 1.3); key.position.set(4, 8, 6); scene.add(key);
+    const cyan = new THREE.PointLight(0x38bdf8, 1.1, 30); cyan.position.set(-5, 3, 3); scene.add(cyan);
+    const amber = new THREE.PointLight(0xfbbf24, 0.7, 30); amber.position.set(5, 2, -3); scene.add(amber);
+
+    const group = new THREE.Group();
+    group.position.y = -1.4;
+    scene.add(group);
+
+    const cols = 7, rows = 5, dx = 0.74, dz = 0.64;
+    const bodyGeo = new THREE.CylinderGeometry(0.33, 0.33, 1.7, 48, 1);
+    const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0x0d1322, metalness: 0.6, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.12 });
+    const ringGeo = new THREE.TorusGeometry(0.27, 0.035, 12, 48);
+    const ringMat = new THREE.MeshPhysicalMaterial({ color: 0xcbd5e1, metalness: 1, roughness: 0.22 });
+    const capGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.1, 32);
+    const good = new THREE.Color(0x22c55e), mid = new THREE.Color(0xf59e0b), bad = new THREE.Color(0xef4444);
+    function healthColor(s) {
+      if (s >= 0.92) return good.clone();
+      if (s >= 0.84) return mid.clone().lerp(good, (s - 0.84) / 0.08);
+      return bad.clone().lerp(mid, Math.max(0, (s - 0.77) / 0.07));
+    }
+    const caps = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x = (c - (cols - 1) / 2) * dx + (r % 2 ? dx / 2 : 0);
+        const z = (r - (rows - 1) / 2) * dz;
+        const noise = Math.sin(c * 12.9898 + r * 78.233) * 0.5 + 0.5;
+        const soh = 0.99 - 0.24 * ((c / (cols - 1)) * 0.65 + (r / (rows - 1)) * 0.35) + noise * 0.05;
+        const body = new THREE.Mesh(bodyGeo, bodyMat); body.position.set(x, 0, z); group.add(body);
+        const ring = new THREE.Mesh(ringGeo, ringMat); ring.rotation.x = Math.PI / 2; ring.position.set(x, 0.85, z); group.add(ring);
+        const col = healthColor(soh);
+        const cap = new THREE.Mesh(capGeo, new THREE.MeshStandardMaterial({ color: 0x0b0f18, emissive: col, emissiveIntensity: 1.6, roughness: 0.4 }));
+        cap.position.set(x, 0.88, z); group.add(cap); caps.push({ cap, phase: noise * 6.28 });
+      }
+    }
+    const base = new THREE.Mesh(
+      new THREE.BoxGeometry(cols * dx + 0.9, 0.18, rows * dz + 0.8),
+      new THREE.MeshPhysicalMaterial({ color: 0x0b101a, metalness: 0.7, roughness: 0.35, clearcoat: 0.6 })
+    );
+    base.position.y = -0.95; group.add(base);
+
+    // Poussière lumineuse
+    const N = 500, pos = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - 0.5) * 18; pos[i * 3 + 1] = (Math.random() - 0.5) * 9; pos[i * 3 + 2] = (Math.random() - 0.5) * 12; }
+    const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const dust = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x9ec5ff, size: 0.035, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+    scene.add(dust);
+
+    function resize() {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      const narrow = w < 700;
+      camera.position.set(0, narrow ? 5.2 : 4.4, narrow ? 17 : 12.5);
+      camera.lookAt(0, 0.7, 0);
+      camera.updateProjectionMatrix();
+    }
+    resize();
+    new ResizeObserver(resize).observe(canvas);
+
+    let running = true, mx = 0, my = 0, spin = 0.35, tx = 0, ty = 0;
+    new IntersectionObserver((e) => { running = e[0].isIntersecting; }).observe(canvas);
+    if (!reduce) {
+      window.addEventListener('pointermove', (e) => { tx = (e.clientX / window.innerWidth - 0.5) * 2; ty = (e.clientY / window.innerHeight - 0.5) * 2; }, { passive: true });
+    }
+    const state = { tilt: 0, drop: 0 };
+    function frame(t) {
+      requestAnimationFrame(frame);
+      if (!running) return;
+      if (!reduce) {
+        spin += 0.0022;
+        mx += (tx - mx) * 0.05; my += (ty - my) * 0.05;
+        dust.rotation.y = t * 0.00004;
+        caps.forEach((c) => { c.cap.material.emissiveIntensity = 1.4 + 0.5 * Math.sin(t * 0.0015 + c.phase); });
+      }
+      group.rotation.y = spin + mx * 0.35;
+      group.rotation.x = state.tilt + my * 0.08;
+      group.position.y = -1.4 - state.drop;
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(frame);
+    return { state, canvas };
+  })();
+
+  /* ---------- Graphique des chimies ---------- */
+  const CHEMS = [
+    { k: 'LFP', rate: 0.70, color: 'var(--lfp)', hex: '#338ced' },
+    { k: 'NMC', rate: 1.33, color: 'var(--nmc)', hex: '#e76624' },
+    { k: 'NCA', rate: 1.42, color: 'var(--nca)', hex: '#00a888' },
+    { k: 'LMO', rate: 1.92, color: 'var(--lmo)', hex: '#d28e05' },
+  ];
+  const svg = document.getElementById('chart');
+  const NS = 'http://www.w3.org/2000/svg';
+  const W = 900, H = 420, m = { l: 56, r: 70, t: 20, b: 44 };
+  const X0 = 0, X1 = 3000, Y0 = 55, Y1 = 100;
+  const sx = (c) => m.l + (c - X0) / (X1 - X0) * (W - m.l - m.r);
+  const sy = (s) => m.t + (Y1 - s) / (Y1 - Y0) * (H - m.t - m.b);
+  const soh = (chem, c) => Math.max(Y0, 100 - chem.rate * c / 100);
+  function el(name, attrs, parent) { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; }
+  const grid = el('g', { class: 'grid' }), axis = el('g', { class: 'axis' });
+  [60, 70, 80, 90, 100].forEach((v) => {
+    el('line', { x1: m.l, x2: W - m.r, y1: sy(v), y2: sy(v) }, grid);
+    const t = el('text', { x: m.l - 10, y: sy(v) + 4, 'text-anchor': 'end' }, axis); t.textContent = v + ' %';
+  });
+  [0, 500, 1000, 1500, 2000, 2500, 3000].forEach((v) => {
+    const t = el('text', { x: sx(v), y: H - m.b + 24, 'text-anchor': 'middle' }, axis); t.textContent = fmt.format(v);
+  });
+  const xl = el('text', { x: W - m.r, y: H - 4, 'text-anchor': 'end' }, axis); xl.textContent = 'cycles de charge';
+  el('line', { class: 'thr', x1: m.l, x2: W - m.r, y1: sy(80), y2: sy(80) });
+  const tl = el('text', { class: 'thr-label', x: m.l + 6, y: sy(80) - 6 }, svg); tl.textContent = '80 % : seuil de remplacement';
+  const series = CHEMS.map((chem) => {
+    let d = '';
+    for (let c = 0; c <= X1; c += 50) d += (c ? ' L' : 'M') + sx(c).toFixed(1) + ',' + sy(soh(chem, c)).toFixed(1);
+    const p = el('path', { class: 'serie', d, stroke: chem.color, pathLength: 1 });
+    const endY = sy(soh(chem, X1));
+    const g = el('g', { class: 'end' });
+    el('circle', { cx: sx(X1), cy: endY, r: 4.5, fill: chem.color }, g);
+    const t = el('text', { x: sx(X1) + 12, y: endY + 4, fill: chem.color }, g); t.textContent = chem.k;
+    return { chem, path: p, end: g };
+  });
+  // Les étiquettes de fin se chevauchent pour NMC/NCA : on les écarte.
+  (function spread() {
+    const labels = series.map((s) => s.end.querySelector('text')).sort((a, b) => +a.getAttribute('y') - +b.getAttribute('y'));
+    for (let i = 1; i < labels.length; i++) {
+      const prev = +labels[i - 1].getAttribute('y'), cur = +labels[i].getAttribute('y');
+      if (cur - prev < 15) labels[i].setAttribute('y', prev + 15);
+    }
+  })();
+  // Survol : curseur et bulle
+  const cross = el('g', { class: 'cross' });
+  const vline = el('line', { y1: m.t, y2: H - m.b }, cross);
+  const dots = CHEMS.map((c) => el('circle', { r: 5, fill: c.color }, cross));
+  const tip = document.getElementById('tip'), wrapEl = document.getElementById('chartwrap');
+  const hit = el('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' });
+  function onMove(e) {
+    const rect = svg.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width * W;
+    const c = Math.round(Math.min(X1, Math.max(X0, (px - m.l) / (W - m.l - m.r) * X1)) / 10) * 10;
+    vline.setAttribute('x1', sx(c)); vline.setAttribute('x2', sx(c));
+    dots.forEach((d, i) => { d.setAttribute('cx', sx(c)); d.setAttribute('cy', sy(soh(CHEMS[i], c))); });
+    cross.style.opacity = 1;
+    tip.innerHTML = '<b>' + fmt.format(c) + ' cycles</b>' + CHEMS.map((ch) => '<div><i style="background:' + ch.color + '"></i>' + ch.k + ' <span style="float:right">' + soh(ch, c).toFixed(1).replace('.', ',') + ' %</span></div>').join('');
+    const wr = wrapEl.getBoundingClientRect();
+    const left = e.clientX - wr.left + 16, top = e.clientY - wr.top - 10;
+    tip.style.left = Math.min(left, wr.width - 180) + 'px'; tip.style.top = top + 'px'; tip.style.opacity = 1;
+  }
+  hit.addEventListener('pointermove', onMove);
+  hit.addEventListener('pointerleave', () => { cross.style.opacity = 0; tip.style.opacity = 0; });
+
+  /* ---------- Animations ---------- */
+  if (!hasGsap || reduce) {
+    // État de repos : tout visible, chiffres à leur valeur.
+    document.querySelectorAll('[data-count]').forEach((n) => setCount(n, +n.dataset.count));
+    stmtWords.forEach((w) => w.classList.add('on'));
+    series.forEach((s) => { s.path.style.strokeDashoffset = 0; });
+    return;
+  }
+
+  // Hero : entrée
+  const intro = gsap.timeline({ defaults: { ease: 'power4.out' } });
+  intro.from('.hero .eyebrow', { y: 14, autoAlpha: 0, duration: 0.7 }, 0.1)
+    .from(Array.from(titleWords).map((w) => w.firstChild), { yPercent: 110, duration: 1.1, stagger: 0.07 }, 0.15)
+    .from('.hero .lede', { y: 18, autoAlpha: 0, duration: 0.8 }, 0.7)
+    .from('.hero .cta .btn', { y: 14, autoAlpha: 0, duration: 0.6, stagger: 0.08 }, 0.9)
+    .from('.hero-foot', { autoAlpha: 0, duration: 0.8 }, 1.1);
+  if (hero3d) {
+    intro.from(hero3d.canvas, { autoAlpha: 0, scale: 1.08, duration: 1.6, ease: 'power2.out' }, 0);
+    // Hero : le module bascule et s'enfonce quand on défile, la toile s'efface.
+    gsap.to(hero3d.state, { tilt: 0.9, drop: 2.4, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+    gsap.to(hero3d.canvas, { autoAlpha: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: '40% top', end: 'bottom top', scrub: true } });
+  }
+  gsap.to('.hero-copy', { yPercent: -18, autoAlpha: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: '70% top', scrub: true } });
+
+  // Phrase mot à mot, scrubbée au défilement
+  ScrollTrigger.create({
+    trigger: '#stmt', start: 'top 80%', end: 'bottom 45%', scrub: true,
+    onUpdate: (self) => {
+      const n = Math.floor(self.progress * stmtWords.length * 1.05);
+      stmtWords.forEach((w, i) => w.classList.toggle('on', i < n));
+    },
+  });
+
+  // Titres et paragraphes
+  gsap.utils.toArray('section:not(.hero) .eyebrow, section:not(.hero) h2, section:not(.hero) .lede').forEach((e) => {
+    gsap.from(e, { y: 28, autoAlpha: 0, duration: 0.9, ease: 'power3.out', scrollTrigger: { trigger: e, start: 'top 88%' } });
+  });
+  ScrollTrigger.batch('.tile, .chem, .lcard, .step, .node, .people span', {
+    start: 'top 88%',
+    onEnter: (els) => gsap.from(els, { y: 30, autoAlpha: 0, duration: 0.8, stagger: 0.08, ease: 'power3.out', overwrite: true }),
+  });
+
+  // Compteurs
+  function setCount(n, v) {
+    const dec = +(n.dataset.dec || 0);
+    const target = n.querySelector('span') || n;
+    target.textContent = dec ? v.toFixed(dec).replace('.', ',') : fmt.format(Math.round(v));
+  }
+  document.querySelectorAll('[data-count]').forEach((n) => {
+    const o = { v: 0 };
+    ScrollTrigger.create({
+      trigger: n, start: 'top 85%', once: true,
+      onEnter: () => gsap.to(o, { v: +n.dataset.count, duration: 1.6, ease: 'power3.out', onUpdate: () => setCount(n, o.v) }),
+    });
+  });
+
+  // Courbes qui se tracent au défilement
+  series.forEach((s, i) => {
+    gsap.set(s.end, { autoAlpha: 0 });
+    gsap.to(s.path, {
+      strokeDashoffset: 0, ease: 'none',
+      scrollTrigger: { trigger: '#chartwrap', start: 'top 75%', end: 'bottom 55%', scrub: 0.6 },
+    });
+    gsap.to(s.end, { autoAlpha: 1, duration: 0.4, scrollTrigger: { trigger: '#chartwrap', start: 'bottom 60%' } });
+  });
+  gsap.from('#chartwrap', { y: 40, autoAlpha: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: '#chartwrap', start: 'top 85%' } });
+
+  // Barres des huit données
+  gsap.from('#feats .bar i', { scaleX: 0, duration: 1.1, ease: 'power3.out', stagger: 0.07, scrollTrigger: { trigger: '#feats', start: 'top 80%' } });
+  gsap.from('#feats .feat', { x: 24, autoAlpha: 0, duration: 0.7, stagger: 0.06, ease: 'power3.out', scrollTrigger: { trigger: '#feats', start: 'top 80%' } });
+  gsap.from('.big-eq', { y: 20, autoAlpha: 0, duration: 0.9, ease: 'power3.out', scrollTrigger: { trigger: '.big-eq', start: 'top 85%' } });
+
+  // Modèles : défilement horizontal épinglé sur grand écran
+  const mm = gsap.matchMedia();
+  mm.add('(min-width: 900px)', () => {
+    const track = document.getElementById('track');
+    const dist = () => track.scrollWidth - window.innerWidth + 40;
+    gsap.to(track, {
+      x: () => -dist(), ease: 'none',
+      scrollTrigger: { trigger: '#hpin', start: 'top top', end: () => '+=' + dist(), pin: true, scrub: 1, anticipatePin: 1, invalidateOnRefresh: true },
+    });
+  });
+  mm.add('(max-width: 899px)', () => {
+    gsap.from('.mcard', { y: 30, autoAlpha: 0, duration: 0.8, stagger: 0.1, ease: 'power3.out', scrollTrigger: { trigger: '#track', start: 'top 85%' } });
+  });
+
+  gsap.from('.quote', { y: 30, autoAlpha: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: '.quote', start: 'top 85%' } });
+
+  document.fonts && document.fonts.ready.then(() => ScrollTrigger.refresh());
+  window.addEventListener('load', () => ScrollTrigger.refresh());
+})();
+</script>
+</body>
+</html>

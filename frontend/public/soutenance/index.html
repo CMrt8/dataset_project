@@ -121,7 +121,6 @@ td small { display: inline; margin-left: 10px; font-size: 14px; color: var(--gre
 td.g { font-family: var(--font-title); font-weight: 700; font-size: 19px; vertical-align: middle; width: 150px; border-bottom: 2px solid var(--line); }
 td.m { font-family: var(--font-title); font-weight: 800; font-size: 26px; color: var(--ink); white-space: nowrap; }
 td.m.dim { color: var(--grey-2); font-weight: 600; }
-.slot { width: 480px; height: 360px; border: 1px solid var(--grey-2); border-radius: 6px; background: rgba(255,255,255,.04); display: grid; place-items: center; color: var(--grey-2); font-size: 16px; }
 .note { font-size: 16px; color: var(--grey); margin-top: 14px; }
 
 /* 6 et 7. Cartes */
@@ -278,24 +277,17 @@ td.m.dim { color: var(--grey-2); font-weight: 600; }
       <text class="grp" x="1130" y="228" fill="#2BB8BB">Extend the life</text>
       <text class="out" x="1130" y="266">State of health (SOH)</text>
       <text class="out" x="1130" y="298">Remaining useful life</text>
-      <text class="out" x="1130" y="330">Replacement date</text>
+      <text class="out" x="1130" y="330">Resale value</text>
     </g>
     <g id="sparks"></g>
   </svg>
 </div>
-<div class="panel" id="p5b" data-s="4" data-pos="-300,-225,60" data-ry="6" style="width:900px">
+<div class="panel" id="p5b" data-s="4" data-pos="0,-225,0" style="width:1000px">
   <table id="scoreTable">
     <thead><tr><th>Challenge</th><th>Target</th><th class="n">Test score</th></tr></thead>
     <tbody></tbody>
   </table>
   <p class="note" data-enter>Test scores on batteries never seen in training, split by battery, all 28 features.</p>
-</div>
-<div class="panel" id="p5c" data-s="4" data-pos="520,-225,-140" data-ry="-16" style="width:480px">
-  <div class="slot" data-enter>
-    <!-- Image à fournir : matrice de confusion du modèle de risque de panne -->
-    <!-- <img src="confusion-matrix.png" alt="Confusion matrix, failure risk" width="480" height="360"> -->
-    <span>confusion-matrix.png</span>
-  </div>
 </div>
 
 <!-- 6. Impact conducteur -->
@@ -365,7 +357,7 @@ td.m.dim { color: var(--grey-2); font-weight: 600; }
   <div class="qr" id="qr" data-enter></div>
 </div>
 <div class="panel" id="p8f" data-s="7" data-pos="0,-410,60" style="width:1480px">
-  <p class="demo-line" data-enter>Enter a battery, get its state of health, its failure risk and its replacement date.</p>
+  <p class="demo-line" data-enter>Enter a battery, get its state of health, its failure risk and its resale value.</p>
 </div>
 
 </div><!-- /pool -->
@@ -390,10 +382,10 @@ const SCORES = [
     { label: 'Risk severity',               unit: 'F1 macro over the risk levels',       value: 85,    dec: 0, suf: '%' },
   ] },
   { group: 'Extend the life', tone: '#2BB8BB', rows: [
-    { label: 'State of health (SOH)',       unit: 'R² on the test set, ±0.6 pt',         value: 0.985, dec: 3 },
+    { label: 'State of health (SOH)',       unit: 'mean error, on a 0 to 100% scale',    value: 0.6,   dec: 1, pre: '±', suf: ' pt' },
     { label: 'Degradation rate',            unit: 'balanced accuracy, three categories', value: 98,    dec: 0, suf: '%' },
-    { label: 'Remaining useful life (RUL)', unit: 'mean error',                          value: 316,   dec: 0, pre: '±', suf: ' cycles' },
-    { label: 'Replacement date',            unit: 'mean error',                          value: 6.4,   dec: 1, pre: '±', suf: ' months' },
+    { label: 'Remaining useful life (RUL)', unit: 'mean error, a battery lives about 1,500 cycles', value: 316, dec: 0, pre: '±', suf: ' cycles' },
+    { label: 'Resale value',                unit: 'derived from the SOH, ARGUS price',   text: 'no target' },
   ] },
 ];
 const VENTES_VE = [[2019, 2.2], [2020, 3], [2021, 6.6], [2022, 10.5], [2023, 14], [2024, 17], [2025, 20]]; // millions
@@ -1000,7 +992,6 @@ const DATA_S = 3, CHART_S = 2; // index des stations données et deux défis
     F(tl, '#scoreTable tbody tr', { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.9 * D, stagger: 0.15 * D, ease: E_OUT }, 2.6 * D);
     Array.from(document.querySelectorAll('#scoreTable td.m[data-v]')).forEach((td, i) => tl.add(countTo(td, +td.dataset.v, 1.4 * D, +td.dataset.dec), (2.8 + i * 0.15) * D));
     F(tl, '#p5b .note', { opacity: 0 }, { opacity: 1, duration: 0.8 * D }, 3.6 * D);
-    F(tl, '#p5c .slot', { opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1, duration: 1.0 * D, ease: E_OUT }, 3.2 * D);
     return tl;
   };
   // 6 et 7 : les cartes glissent chacune de son côté, puis leurs lignes, et les compteurs

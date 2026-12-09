@@ -12,6 +12,7 @@ import { CAPACITY_BY_CHEMISTRY, EOL_SOH_PCT, type PredictionResponse } from '../
 import { usePrediction } from '../hooks/usePrediction'
 import { ApiStatus, SiteNav } from '../components/nav/SiteNav'
 import { SohGauge } from '../components/results/SohGauge'
+import { ArgusPriceCard } from '../components/results/ArgusPriceCard'
 import { DegradationChart } from '../components/chart/DegradationChart'
 import { fmtKm } from '../cockpit/cars'
 import { HEALTH_COLORS, fmtDec, fmtInt, replacementView, riskMeta } from '../lib/health'
@@ -234,6 +235,8 @@ function VehicleDetail({ vehicle, initial, onBack }: { vehicle: Vehicle; initial
           Mois où la santé passerait sous {EOL_SOH_PCT} % si l'usage reste le même, d'après la perte moyenne de sa chimie.
         </p>
       </section>
+
+      <ArgusPriceCard />
 
       <section className="glass rounded-2xl px-3 py-2">
         <SohGauge

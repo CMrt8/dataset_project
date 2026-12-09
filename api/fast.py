@@ -8,6 +8,8 @@ Contrat partagé avec le front : frontend/src/api/types.ts.
     POST /predict/batch   -> plusieurs profils (courbe de dégradation du front)
     POST /predict/replacement -> un profil + km/jour : date de remplacement (SOH < 80 %)
     GET  /predict         -> ancienne route du Streamlit (RUL seul), conservée
+    GET  /argus/groups?oem=...  -> groupes ARGUS d'une référence OEM de pack (sans prix)
+    GET  /argus/quote/{code}    -> prix d'annonce indicatif d'un groupe (médiane, Q1, Q3)
 
 Lancement local :
     uv run uvicorn api.fast:app --reload
@@ -20,6 +22,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
+from api import argus
 from dataset_project.predict_all import models_status, predict_all, predict_soh
 from dataset_project.predict_replacement import EMPTY as REPLACEMENT_EMPTY, predict_replacement_for
 
@@ -164,3 +167,15 @@ def predict_rul_legacy(
         "avg_ambient_temp_c": avg_ambient_temp_c,
     })
     return {"predicted_rul": result["rul_cycles"]}
+
+
+@app.get("/argus/groups")
+def argus_groups(oem: str):
+    """Groupes ARGUS correspondant à une référence OEM. Le front fait choisir s'il y en a plusieurs."""
+    return {"groups": argus.find_groups(oem)}
+
+
+@app.get("/argus/quote/{code}")
+def argus_quote(code: str):
+    """Prix indicatif d'un groupe confirmé : agrégats seuls, jamais l'export source."""
+    return argus.quote_recent(code)

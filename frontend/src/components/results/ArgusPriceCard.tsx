@@ -1,16 +1,16 @@
 /**
- * Prix ARGUS de la batterie du véhicule choisi. Les véhicules de la flotte sont génériques :
- * aucune référence n'est attribuée d'office. L'utilisateur saisit la référence OEM du pack ;
- * si elle renvoie plusieurs groupes (marchés), il choisit, jamais le premier par défaut.
+ * Prix ARGUS de la batterie du véhicule choisi. `group` : groupe déjà confirmé pour ce véhicule
+ * (flotte), le prix s'affiche sans saisie. Une autre référence OEM peut être saisie ; si elle renvoie
+ * plusieurs groupes (marchés), l'utilisateur choisit, jamais le premier par défaut.
  */
 import { useEffect, useState, type FormEvent } from 'react'
 import { findArgusGroups, quoteArgus, type ArgusGroup, type ArgusQuote } from '../../api/argus'
 import { renderPriceCard } from '../../lib/argusCard'
 
-export function ArgusPriceCard() {
-  const [oem, setOem] = useState('')
+export function ArgusPriceCard({ group }: { group?: { code: string; oem: string } }) {
+  const [oem, setOem] = useState(group?.oem ?? '')
   const [groups, setGroups] = useState<ArgusGroup[] | null>(null)
-  const [code, setCode] = useState<string | null>(null)
+  const [code, setCode] = useState<string | null>(group?.code ?? null)
   const [quote, setQuote] = useState<ArgusQuote | null>(null)
   const [busy, setBusy] = useState(false)
 

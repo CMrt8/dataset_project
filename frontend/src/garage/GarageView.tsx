@@ -101,7 +101,7 @@ function FleetList({ predictions, loading, onSelect }: { predictions: Record<str
   return (
     <div>
       <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-300">Le parking</h2>
-      <p className="mt-2 text-sm text-ink-300">Six véhicules d'entreprise, six usages. Choisissez-en un, dans la scène ou dans la liste.</p>
+      <p className="mt-2 text-sm text-ink-300">Six modèles du marché, six usages. Choisissez-en un, dans la scène ou dans la liste.</p>
       <ul className="mt-5 flex flex-col gap-2">
         {FLEET.map((v) => {
           const p = predictions[v.id]
@@ -140,7 +140,7 @@ function FleetList({ predictions, loading, onSelect }: { predictions: Record<str
         })}
       </ul>
       <p className="mt-6 text-[11px] leading-relaxed text-ink-400">
-        Profils illustratifs, construits dans les plages du jeu de données. Modèles 3D : «{' '}Car Kit{' '}» de{' '}
+        Usages illustratifs ; chimie et capacité nominales du modèle. Prix batterie : export ARGUS du 9/12/2026. Modèles 3D : «{' '}Car Kit{' '}» de{' '}
         <a href="https://kenney.nl/assets/car-kit" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink-200">
           Kenney
         </a>
@@ -236,7 +236,7 @@ function VehicleDetail({ vehicle, initial, onBack }: { vehicle: Vehicle; initial
         </p>
       </section>
 
-      <ArgusPriceCard />
+      <ArgusPriceCard group={vehicle.argus} />
 
       <section className="glass rounded-2xl px-3 py-2">
         <SohGauge

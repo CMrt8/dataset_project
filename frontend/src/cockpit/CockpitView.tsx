@@ -138,7 +138,7 @@ export function CockpitView() {
 
       {/* Barre haute */}
       <div className="pointer-events-none absolute left-0 right-0 top-0 z-20 flex flex-wrap items-center justify-between gap-2 px-4 py-3 lg:px-8 lg:py-4">
-        <div className="hidden font-mono text-[11px] tracking-[0.35em] text-ink-300 md:block">D.A.T.A.S.E.T. · EV BATTERY HEALTH</div>
+        <div className="hidden font-mono text-[11px] tracking-[0.35em] text-ink-300 md:block">VOLTAEVUM · EV BATTERY HEALTH</div>
         <div className="pointer-events-auto flex flex-wrap items-center gap-2">
           <span className="hidden sm:inline-flex">
             <ApiStatus mode={mode} error={error} />

@@ -43,7 +43,7 @@ export default function AboutPage() {
     <div className="min-h-full bg-ink-950 text-ink-100">
       <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-ink-700/60 bg-ink-900/80 px-4 py-3 backdrop-blur-xl lg:px-6">
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-discover">D.A.T.A.S.E.T.</div>
+          <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-discover">Voltaevum</div>
           <div className="text-base font-semibold leading-tight sm:text-lg">Découvrir le projet</div>
         </div>
         <SiteNav current="projet" />

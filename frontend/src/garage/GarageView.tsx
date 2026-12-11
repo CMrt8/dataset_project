@@ -54,7 +54,7 @@ export default function GarageView() {
     <div className="flex min-h-full flex-col bg-ink-950 lg:h-screen lg:overflow-hidden">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-700/60 bg-ink-900/60 px-4 py-3 backdrop-blur-xl lg:px-6">
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-accent">D.A.T.A.S.E.T.</div>
+          <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-accent">Voltaevum</div>
           <h1 className="text-base font-semibold leading-tight text-ink-100 sm:text-lg">Vue voiture</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">

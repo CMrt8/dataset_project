@@ -115,7 +115,7 @@ function Header({ mode, loading, error }: { mode: 'mock' | 'api'; loading: boole
           ⚡
         </div>
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-accent">D.A.T.A.S.E.T.</div>
+          <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-accent">Voltaevum</div>
           <h1 className="text-base font-semibold leading-tight text-ink-100 sm:text-lg">Pack batterie 3D</h1>
         </div>
         <p className="ml-2 hidden text-sm text-ink-300 xl:block">Risque de casse · durée de vie restante</p>

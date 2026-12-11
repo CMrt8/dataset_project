@@ -1,0 +1,61 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>C · Glass Cockpit — cockpit</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{background:#050806;color:#cfe8d2;font-family:"Share Tech Mono",monospace;overflow:hidden;position:relative}
+.scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 2px,transparent 2px 4px);pointer-events:none;z-index:5}
+.bezel{position:absolute;inset:28px;border:14px solid #15181a;border-radius:22px;background:#070b08;box-shadow:inset 0 0 0 2px #0f1411,0 0 0 2px #222}
+.screen{position:absolute;inset:20px;background:radial-gradient(ellipse at 50% 40%,#0b140d,#050806 80%)}
+.hdr{display:flex;justify-content:space-between;padding:12px 22px;border-bottom:1px solid #1d3a24;color:#4ade80;font-size:13px;letter-spacing:.2em}
+.grid{position:absolute;inset:56px 22px 70px;display:grid;grid-template-columns:260px 1fr 320px;gap:18px}
+.box{border:1px solid #1d3a24;padding:18px;position:relative}
+.box:before{content:attr(data-t);position:absolute;top:-9px;left:14px;background:#070b08;padding:0 8px;color:#4ade80;font-size:11px;letter-spacing:.3em}
+.tape{display:flex;gap:12px;height:100%}
+.col{flex:1;border:1px solid #1d3a24;position:relative;background:repeating-linear-gradient(0deg,transparent 0 24px,#15291a 24px 25px)}
+.col i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(var(--c,#4ade80)aa,var(--c,#4ade80)22);height:var(--h)}
+.col b{position:absolute;top:8px;left:0;right:0;text-align:center;font-weight:400;color:#4ade80;font-size:11px;letter-spacing:.2em}
+.col s{position:absolute;bottom:8px;left:0;right:0;text-align:center;text-decoration:none;color:#e6ffe9;font-size:18px}
+.col .mark{position:absolute;left:-6px;right:-6px;bottom:var(--m);border-top:2px dashed #f87171}
+.pfd{position:relative;display:grid;grid-template-rows:auto 1fr auto;gap:14px}
+.big{display:flex;justify-content:space-around;text-align:center}
+.big .v{font-size:64px;color:#e6ffe9;text-shadow:0 0 16px rgba(74,222,128,.6)}.big .l{font-size:11px;letter-spacing:.3em;color:#4ade80}
+.big .risk .v{color:#4ade80;font-size:40px;padding-top:14px}
+.plot{border:1px solid #1d3a24;position:relative;background:repeating-linear-gradient(90deg,transparent 0 59px,#15291a 59px 60px),repeating-linear-gradient(0deg,transparent 0 39px,#15291a 39px 40px)}
+.plot svg{position:absolute;inset:0;width:100%;height:100%}
+.plot .t{position:absolute;top:8px;left:12px;font-size:11px;color:#4ade80;letter-spacing:.3em}
+.status{display:flex;gap:10px;font-size:11px}
+.status span{flex:1;border:1px solid #2a3a2e;padding:8px;text-align:center;color:#86b58f}.status .ok{border-color:#4ade80;color:#4ade80}.status .warn{border-color:#fbbf24;color:#fbbf24}
+.ctrl{display:flex;flex-direction:column;gap:12px;font-size:12px}
+.row{display:flex;justify-content:space-between;align-items:center;border:1px solid #1d3a24;padding:10px 12px}
+.row b{font-weight:400;color:#e6ffe9;font-size:16px}
+.row.sel{border-color:#4ade80;background:rgba(74,222,128,.08)}
+.row .pm{display:flex;gap:6px}.row .pm i{display:inline-block;width:26px;height:22px;border:1px solid #2a3a2e;text-align:center;font-style:normal;line-height:20px;color:#4ade80}
+.keys{position:absolute;bottom:14px;left:22px;right:22px;display:flex;justify-content:space-between}
+.key{width:118px;padding:10px 0;text-align:center;border:1px solid #2a3a2e;background:#0c120e;color:#86b58f;font-size:11px;letter-spacing:.2em}.key.hot{border-color:#4ade80;color:#4ade80}
+</style></head><body>
+<div class="bezel"><div class="screen"><div class="scan"></div>
+ <div class="hdr"><span>BMS ▸ PRIMARY DISPLAY</span><span>NMC · 75 kWh · ID BAT-01742</span><span>MODEL HGB-SOH-V1 · OK</span></div>
+ <div class="grid">
+  <div class="box" data-t="TAPES"><div class="tape">
+   <div class="col" style="--h:79%"><b>SOH</b><i></i><div class="mark" style="--m:55%"></div><s>90.6</s></div>
+   <div class="col" style="--h:46%;--c:#fbbf24"><b>RUL</b><i></i><s>560</s></div>
+   <div class="col" style="--h:58%;--c:#60a5fa"><b>TMP</b><i></i><s>22°</s></div></div></div>
+  <div class="box pfd" data-t="PRIMARY">
+   <div class="big"><div><div class="v">90.6</div><div class="l">SOH %</div></div><div><div class="v">560</div><div class="l">RUL CYCLES</div></div><div class="risk"><div class="v">▣ LOW</div><div class="l">FAILURE RISK</div></div></div>
+   <div class="plot"><div class="t">PROJECTION · SOH vs CYCLES</div>
+    <svg viewBox="0 0 600 260" preserveAspectRatio="none"><line x1="0" y1="110" x2="600" y2="110" stroke="#f87171" stroke-dasharray="6 6"/><path d="M0 30 C 150 45, 250 70, 330 110 S 520 240, 600 250" fill="none" stroke="#4ade80" stroke-width="2.5"/><circle cx="100" cy="46" r="6" fill="#4ade80" stroke="#050806" stroke-width="2"/></svg></div>
+   <div class="status"><span class="ok">SOH OK</span><span class="warn">FAST CHG 30%</span><span>TEMP NOM</span><span>DOD 65%</span><span class="ok">EOL &gt; 500 CYC</span></div>
+  </div>
+  <div class="box" data-t="SENSOR INPUTS"><div class="ctrl">
+   <div class="row sel"><span>CHEMISTRY</span><b>NMC</b><div class="pm"><i>◀</i><i>▶</i></div></div>
+   <div class="row"><span>CYCLE COUNT</span><b>500</b><div class="pm"><i>−</i><i>+</i></div></div>
+   <div class="row"><span>AGE DAYS</span><b>700</b><div class="pm"><i>−</i><i>+</i></div></div>
+   <div class="row"><span>ENERGY kWh</span><b>28 000</b><div class="pm"><i>−</i><i>+</i></div></div>
+   <div class="row"><span>AMB TEMP °C</span><b>22</b><div class="pm"><i>−</i><i>+</i></div></div>
+   <div class="row"><span>DOD %</span><b>65</b><div class="pm"><i>−</i><i>+</i></div></div>
+   <div class="row"><span>FAST CHG</span><b>0.30</b><div class="pm"><i>−</i><i>+</i></div></div>
+  </div></div>
+ </div>
+ <div class="keys"><div class="key">K1 MENU</div><div class="key hot">K2 CHEM</div><div class="key">K3 CYCLES</div><div class="key">K4 AGE</div><div class="key">K5 TEMP</div><div class="key">K6 DOD</div><div class="key">K7 FAST</div><div class="key">K8 RESET</div></div>
+</div></div>
+</body></html>

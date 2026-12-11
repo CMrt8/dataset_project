@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cockpit — écrans et choix de voiture (proposition)</title>
+<style>
+  :root { --bg:#05070c; --card:#0a0e16; --line:#1a2334; --line2:#273248; --mute:#8d9bb3; --dim:#5b6b86; --text:#e9edf4; --accent:#38bdf8; --good:#22c55e; --mid:#f59e0b; --bad:#ef4444; --amber:#fbbf24; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:1080px; margin:0 auto; padding:36px 24px 80px; }
+  h1 { font-size:30px; line-height:1.15; margin:6px 0 10px; letter-spacing:-0.01em; }
+  h2 { font-size:21px; margin:52px 0 6px; }
+  h3 { font-size:15px; margin:0 0 8px; color:var(--text); }
+  p { margin:8px 0; color:#c3cbd9; max-width:70ch; }
+  .kicker { font:500 11px/1 ui-monospace, "JetBrains Mono", monospace; letter-spacing:.32em; color:var(--accent); text-transform:uppercase; }
+  .num { color:var(--amber); font:600 12px ui-monospace, monospace; margin-right:8px; }
+  table { border-collapse:collapse; width:100%; margin:14px 0; font-size:14px; }
+  th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--mute); font-weight:500; font-size:12px; letter-spacing:.06em; text-transform:uppercase; }
+  td.old { color:var(--dim); }
+  td.r { text-align:right; font-variant-numeric:tabular-nums; }
+  .note { font-size:13px; color:var(--mute); }
+  .choice { border:1px solid var(--line2); border-left:3px solid var(--amber); background:var(--card); border-radius:10px; padding:12px 16px; margin:10px 0; }
+  .choice b { color:var(--text); }
+
+  /* Planche de bord schématique */
+  .dash { background:linear-gradient(#0d1118,#07090e); border:1px solid var(--line); border-radius:18px; padding:26px; margin:16px 0; }
+  .dash .wide { max-width:700px; margin:0 auto; }
+  .cap { font:500 11px ui-monospace, monospace; letter-spacing:.2em; color:var(--mute); text-transform:uppercase; margin-bottom:8px; }
+  .screen { background:#03050a; border:6px solid #0b0c0f; border-radius:14px; box-shadow:0 0 0 1px #1c2537, 0 18px 40px rgba(0,0,0,.6); overflow:hidden; }
+
+  /* Écran de gauche : lecture */
+  .read { aspect-ratio: 60 / 26; padding:4.5% 5%; display:flex; flex-direction:column; }
+  .read .car { font:500 12px ui-monospace, monospace; letter-spacing:.14em; color:var(--mute); text-transform:uppercase; display:flex; justify-content:space-between; }
+  .read .cols { flex:1; display:grid; grid-template-columns:0.85fr 1.8fr 0.9fr; align-items:center; gap:3%; }
+  .read .lab { white-space:nowrap; font:500 10.5px ui-monospace, monospace; letter-spacing:.16em; color:var(--dim); text-transform:uppercase; }
+  .read .big { font:600 60px/1 ui-monospace, "JetBrains Mono", monospace; letter-spacing:-0.02em; margin-top:10px; display:flex; align-items:baseline; gap:12px; white-space:nowrap; }
+  .read .big span.u { font:500 24px/1 "Space Grotesk", system-ui, sans-serif; letter-spacing:0; }
+  .info { position:relative; align-self:center; display:inline-grid; place-items:center; width:20px; height:20px; border-radius:50%; border:1.5px solid var(--accent); color:var(--accent); font:600 12px ui-monospace, monospace; flex:none; }
+  .bubble { position:absolute; right:-14px; top:calc(100% + 9px); width:230px; white-space:normal; padding:8px 10px; border-radius:8px; background:#111724; border:1px solid var(--line2); color:#c3cbd9; font:400 12px/1.4 "Space Grotesk", system-ui, sans-serif; text-align:left; box-shadow:0 10px 24px rgba(0,0,0,.6); z-index:2; }
+  .bubble::before { content:""; position:absolute; right:19px; top:-5px; width:8px; height:8px; background:#111724; border-left:1px solid var(--line2); border-top:1px solid var(--line2); transform:rotate(45deg); }
+  .pill { display:inline-block; margin-top:10px; padding:7px 14px; border-radius:999px; font-weight:600; font-size:19px; border:1.5px solid; }
+  .pill.wait { color:var(--mute); border-style:dashed; font-size:14px; font-weight:500; }
+  .gauge { position:relative; width:100%; max-width:176px; aspect-ratio:1; margin:0 auto; }
+  .gauge svg { width:100%; height:100%; }
+  /* Le chiffre tient dans la moitié du diamètre intérieur : il reste une marge nette avec l'arc. */
+  .gauge .v { position:absolute; inset:0; display:grid; place-items:center; text-align:center; font:600 27px/1 ui-monospace, monospace; }
+  .gauge .v small { display:block; font:500 10px ui-monospace, monospace; letter-spacing:.14em; color:var(--dim); margin-top:6px; }
+
+  /* Écran de droite : réglage */
+  .set { aspect-ratio: 4 / 3; display:flex; flex-direction:column; }
+  .tabs { display:flex; border-bottom:1px solid var(--line); }
+  .tabs div { flex:1; text-align:center; padding:11px 0; font-weight:600; font-size:14px; color:var(--dim); }
+  .tabs .on { color:var(--text); box-shadow:inset 0 -2px 0 var(--accent); }
+  .list { padding:10px 12px; display:grid; gap:7px; overflow:hidden; }
+  .item { border:1.5px solid var(--line2); border-radius:10px; padding:8px 12px; display:flex; justify-content:space-between; gap:10px; align-items:center; }
+  .item.on { border-color:var(--accent); background:rgba(56,189,248,.1); }
+  .item b { font-size:14px; }
+  .item span { display:block; font-size:11.5px; color:var(--mute); }
+  .item i { font:normal 600 12px ui-monospace, monospace; color:var(--mute); white-space:nowrap; }
+  .sliders { padding:12px 16px; display:grid; gap:9px; }
+  .chips { display:flex; gap:6px; }
+  .chips div { flex:1; text-align:center; border:1.5px solid var(--line2); border-radius:8px; padding:5px 0; font:600 13px ui-monospace, monospace; color:var(--mute); }
+  .chips .on { color:#fff; border-color:var(--accent); background:rgba(56,189,248,.14); }
+  .row { display:grid; grid-template-columns:1fr auto; gap:2px 10px; font-size:13px; }
+  .row b { font:600 14px ui-monospace, monospace; }
+  .bar { grid-column:1 / -1; height:5px; border-radius:3px; background:#141a26; position:relative; }
+  .bar::after { content:""; position:absolute; left:0; top:0; bottom:0; width:var(--v); background:var(--accent); border-radius:3px; }
+  .bar::before { content:""; position:absolute; left:var(--v); top:50%; width:13px; height:13px; margin:-6.5px 0 0 -6.5px; border-radius:50%; background:#fff; z-index:1; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:22px; margin:16px 0; }
+  .two .screen { max-width:440px; }
+  .after { display:grid; grid-template-columns:1fr 1fr; gap:6px 28px; }
+
+  /* Accueil */
+  .landing { border:1px solid var(--line); border-radius:18px; padding:26px; background:linear-gradient(120deg,#0b1220,#06080d 60%); margin:16px 0; }
+  .landing h4 { font-size:26px; line-height:1.05; margin:8px 0 14px; }
+  .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .card { border:1px solid var(--line2); background:rgba(10,14,22,.8); border-radius:12px; padding:12px 14px; }
+  .card b { display:block; font-size:15px; }
+  .card em { font-style:normal; font:500 12px ui-monospace, monospace; color:var(--accent); }
+  .card span { display:block; font-size:12.5px; color:var(--mute); margin-top:4px; }
+  .card.on { border-color:var(--accent); box-shadow:0 0 30px rgba(56,189,248,.18); }
+  .go { display:inline-block; margin-top:14px; padding:10px 20px; border-radius:999px; border:1px solid rgba(56,189,248,.6); background:rgba(56,189,248,.15); font-weight:600; font-size:14px; }
+
+  .phone { width:250px; border:1px solid var(--line2); border-radius:26px; padding:12px; background:#06080d; }
+  .phone .view { height:150px; border-radius:14px; background:linear-gradient(#7fb3d8,#c9dfe8 55%,#5a7a45 56%,#3d5a33); position:relative; overflow:hidden; }
+  .phone .view::after { content:""; position:absolute; left:0; right:0; bottom:0; height:38%; background:#0b0c0f; border-radius:40% 40% 0 0 / 30% 30% 0 0; }
+  .sheet { margin-top:10px; border:1px solid var(--line2); border-radius:14px; padding:10px 12px; }
+  .sheet .g { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; text-align:center; margin-top:6px; }
+  .sheet .g b { display:block; font:600 17px ui-monospace, monospace; }
+  .sheet .g span { font-size:10px; color:var(--mute); }
+  .btns { display:flex; gap:6px; margin-top:8px; }
+  .btns div { flex:1; text-align:center; border:1px solid var(--line2); border-radius:999px; padding:6px 0; font-size:12px; }
+  .flex { display:flex; gap:28px; align-items:flex-start; flex-wrap:wrap; }
+  @media (max-width: 760px) { .two, .after { grid-template-columns:1fr; } .cards { grid-template-columns:1fr 1fr; } .read .big { font-size:38px; } .read .big span.u { font-size:16px; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">Retour du 3 décembre · proposition à valider</div>
+  <h1>Cockpit : un écran pour régler, un écran pour lire</h1>
+  <p>Rien de ce qui suit n'est codé. Les deux écrans ci-dessous sont dessinés aux proportions qu'ils auraient dans l'habitacle.</p>
+
+  <h2><span class="num">01</span>Chaque information à un seul endroit</h2>
+  <p>Aujourd'hui, la prédiction est affichée quatre fois. La proposition la garde une fois, sur l'écran de gauche.</p>
+  <table>
+    <tr><th>Information</th><th>Aujourd'hui</th><th>Proposition</th></tr>
+    <tr><td>Risque de casse, durée de vie, santé</td><td class="old">Pare-brise, combiné, grand écran, bandeau en bas de page</td><td><b>Écran de gauche</b>, en grand</td></tr>
+    <tr><td>Choix de la voiture</td><td class="old">Bouton qui envoie vers « Vue voiture »</td><td><b>Écran de droite</b>, onglet « Voiture »</td></tr>
+    <tr><td>Réglage des capteurs</td><td class="old">Grand écran, à côté de la prédiction</td><td><b>Écran de droite</b>, onglet « Réglages »</td></tr>
+    <tr><td>Vitesse, chimie, capacité, température</td><td class="old">Sur le combiné, en petit</td><td>Retirées du combiné (chimie et capacité se lisent dans « Réglages »)</td></tr>
+    <tr><td>Affichage sur le pare-brise</td><td class="old">Santé, durée de vie, risque</td><td>Supprimé</td></tr>
+  </table>
+
+  <h2><span class="num">02</span>Les deux écrans</h2>
+  <div class="dash">
+    <div class="wide">
+      <div class="cap">Écran de gauche · lecture seule</div>
+      <div class="screen read">
+        <div class="car"><span>Tesla Model 3 · 2021 · 300 000 km</span><span style="color:var(--good)">● API</span></div>
+        <div class="cols">
+          <div>
+            <div class="lab">Risque de casse</div>
+            <div class="pill" style="color:var(--mid);border-color:var(--mid)">Modéré</div>
+          </div>
+          <div>
+            <div class="lab">Durée de vie restante</div>
+            <div class="big">953 <span class="u">cycles de charge</span><span class="info">i<span class="bubble">Nombre de cycles de charge avant que la santé de la batterie passe sous 80 %.</span></span></div>
+          </div>
+          <div class="gauge">
+            <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="#141a26" stroke-width="6" stroke-dasharray="212 283" transform="rotate(135 50 50)" stroke-linecap="round"/><circle cx="50" cy="50" r="45" fill="none" stroke="#84cc16" stroke-width="6" stroke-dasharray="166 283" transform="rotate(135 50 50)" stroke-linecap="round"/></svg>
+            <div class="v"><div>90,2<small>% DE SANTÉ</small></div></div>
+          </div>
+        </div>
+      </div>
+      <p class="note">Trois valeurs, pas plus. Écran agrandi de 46 × 18 cm à 60 × 26 cm, et rapproché de 30 cm par le siège avancé. Tant que le modèle de risque n'est pas en ligne, la case de gauche affiche « Bientôt disponible ».</p>
+      <p class="note">La bulle est dessinée ouverte. Dans le cockpit, elle s'ouvre au survol du « i » (au toucher sur téléphone) et se referme seule.</p>
+    </div>
+  </div>
+
+  <div class="two">
+    <div>
+      <div class="cap">Écran de droite · onglet « Voiture »</div>
+      <div class="screen set">
+        <div class="tabs"><div class="on">Voiture</div><div>Réglages</div></div>
+        <div class="list">
+          <div class="item"><div><b>Renault Scénic E-Tech · 2024</b><span>Familiale, recharge à domicile</span></div><i>45 000 km</i></div>
+          <div class="item on"><div><b>Tesla Model 3 · 2021</b><span>VTC, recharge rapide tous les jours</span></div><i>300 000 km</i></div>
+          <div class="item"><div><b>Nissan Leaf · 2021</b><span>Citadine, petits trajets</span></div><i>110 000 km</i></div>
+          <div class="item"><div><b>Kia e-Niro · 2020</b><span>Taxi dans le Sud</span></div><i>400 000 km</i></div>
+        </div>
+      </div>
+      <p class="note">Aucune prédiction ici. Six voitures en tout, la liste défile.</p>
+    </div>
+    <div>
+      <div class="cap">Écran de droite · onglet « Réglages »</div>
+      <div class="screen set">
+        <div class="tabs"><div>Voiture</div><div class="on">Réglages</div></div>
+        <div class="sliders">
+          <div class="chips"><div class="on">LFP</div><div>NMC</div><div>NCA</div><div>LMO</div></div>
+          <div class="row"><span>Cycles de charge</span><b>830</b><div class="bar" style="--v:28%"></div></div>
+          <div class="row"><span>Âge de la batterie</span><b>5,5 ans</b><div class="bar" style="--v:91%"></div></div>
+          <div class="row"><span>Capacité du pack</span><b>60 kWh</b><div class="bar" style="--v:19%"></div></div>
+          <div class="row"><span>Température moyenne</span><b>17 °C</b><div class="bar" style="--v:49%"></div></div>
+          <div class="row"><span>Profondeur de décharge</span><b>80 %</b><div class="bar" style="--v:75%"></div></div>
+          <div class="row"><span>Part de charge rapide</span><b>70 %</b><div class="bar" style="--v:70%"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Ce qui change sur l'écran de droite</h3>
+  <div class="after">
+      <p>Les curseurs partent des valeurs de la voiture choisie : on répond à « et si cette voiture avait roulé plus, ou chargé plus vite ? ».</p>
+      <p>Six curseurs au lieu de sept : l'énergie transitée est calculée à partir des cycles et de la capacité, comme dans le dataset. Les quatre scénarios (Neuve, Mi-vie, Usée, Fin de vie) disparaissent, les voitures les remplacent.</p>
+      <p>Pour la lisibilité : un clic sur l'écran de droite penche la caméra vers lui, il occupe alors environ 60 % de l'image. Un clic ailleurs ou la touche Échap ramène le regard sur la route.</p>
+  </div>
+
+  <h2><span class="num">03</span>Choisir une voiture, dès l'accueil</h2>
+  <p>Le bouton « Choisir une voiture » ne mène plus à « Vue voiture ». Il ouvre ces fiches sur la page d'accueil ; choisir une fiche démarre le cockpit avec ses données.</p>
+  <div class="landing">
+    <div class="kicker">Prenez place</div>
+    <h4>Quelle voiture voulez-vous essayer ?</h4>
+    <div class="cards">
+      <div class="card"><em>45 000 km</em><b>Renault Scénic E-Tech · 2024</b><span>Familiale, recharge à domicile</span></div>
+      <div class="card on"><em>300 000 km</em><b>Tesla Model 3 · 2021</b><span>VTC, recharge rapide tous les jours</span></div>
+      <div class="card"><em>110 000 km</em><b>Nissan Leaf · 2021</b><span>Citadine, petits trajets</span></div>
+      <div class="card"><em>400 000 km</em><b>Kia e-Niro · 2020</b><span>Taxi dans le Sud</span></div>
+      <div class="card"><em>650 000 km</em><b>Tesla Model S · 2021</b><span>Navette longue distance</span></div>
+      <div class="card"><em>600 000 km</em><b>Nissan Leaf · 2020</b><span>Taxi jour et nuit en climat très chaud</span></div>
+    </div>
+    <div class="go">⏻ Démarrer avec cette voiture</div>
+  </div>
+
+  <h3>Le jeu de données derrière chaque fiche</h3>
+  <table>
+    <tr><th>Voiture</th><th>Chimie</th><th class="r">Pack</th><th class="r">Cycles</th><th class="r">Âge</th><th class="r">Temp.</th><th class="r">Décharge</th><th class="r">Charge rapide</th><th class="r">Santé prédite</th></tr>
+    <tr><td>Renault Scénic E-Tech 2024 · 45 000 km</td><td>NMC</td><td class="r">87 kWh</td><td class="r">100</td><td class="r">900 j</td><td class="r">14 °C</td><td class="r">50 %</td><td class="r">10 %</td><td class="r" style="color:var(--good)">95,1 %</td></tr>
+    <tr><td>Tesla Model 3 2021 · 300 000 km</td><td>LFP</td><td class="r">60 kWh</td><td class="r">830</td><td class="r">2 000 j</td><td class="r">17 °C</td><td class="r">80 %</td><td class="r">70 %</td><td class="r" style="color:#84cc16">90,2 %</td></tr>
+    <tr><td>Nissan Leaf 2021 · 110 000 km</td><td>LMO</td><td class="r">40 kWh</td><td class="r">490</td><td class="r">2 000 j</td><td class="r">15 °C</td><td class="r">70 %</td><td class="r">20 %</td><td class="r" style="color:var(--mid)">81,6 %</td></tr>
+    <tr><td>Kia e-Niro 2020 · 400 000 km</td><td>NMC</td><td class="r">64 kWh</td><td class="r">1 110</td><td class="r">2 200 j</td><td class="r">24 °C</td><td class="r">85 %</td><td class="r">60 %</td><td class="r" style="color:var(--mid)">80,3 %</td></tr>
+    <tr><td>Tesla Model S 2021 · 650 000 km</td><td>NCA</td><td class="r">100 kWh</td><td class="r">1 370</td><td class="r">2 000 j</td><td class="r">20 °C</td><td class="r">85 %</td><td class="r">85 %</td><td class="r" style="color:var(--bad)">76,1 %</td></tr>
+    <tr><td>Nissan Leaf 2020 · 600 000 km</td><td>LMO</td><td class="r">40 kWh</td><td class="r">2 670</td><td class="r">2 200 j</td><td class="r">38 °C</td><td class="r">95 %</td><td class="r">90 %</td><td class="r" style="color:var(--bad)">55,4 %</td></tr>
+  </table>
+  <p class="note">Santé prédite : réponse de l'API en ligne le 3 décembre pour ces six profils. Les six voitures couvrent les trois paysages (vallée, soir, volcan).</p>
+  <p class="note">Règle de passage des kilomètres aux données : énergie transitée = kilomètres × consommation (0,15 à 0,19 kWh/km) ; cycles = énergie ÷ (capacité × 0,9), la relation du dataset. Le dataset s'arrête à 6 ans d'âge : aucune voiture d'avant 2020.</p>
+
+  <h2><span class="num">04</span>Sur téléphone</h2>
+  <div class="flex">
+    <div class="phone">
+      <div class="view"></div>
+      <div class="sheet">
+        <div class="note" style="font-size:11px">Tesla Model 3 · 2021 · 300 000 km</div>
+        <div class="g"><div><b style="color:var(--mid)">Modéré</b><span>risque</span></div><div><b>953</b><span>cycles restants</span></div><div><b>90,2 %</b><span>santé</span></div></div>
+        <div class="btns"><div>Voiture</div><div>Réglages</div></div>
+      </div>
+    </div>
+    <div style="flex:1; min-width:260px">
+      <p>Les écrans 3D sont trop petits pour être lus sur un téléphone. La lecture passe par une fiche en bas de page, et le réglage par les deux mêmes onglets, ouverts en tiroir.</p>
+      <p>La séparation reste la même : la fiche ne règle rien, le tiroir n'affiche aucune prédiction.</p>
+    </div>
+  </div>
+
+  <h2><span class="num">05</span>À trancher</h2>
+  <div class="choice"><b>Noms de modèles réels ou descriptions neutres ?</b> Les fiches ci-dessus citent de vrais modèles, comme dans ton exemple. Mais les valeurs sont construites, pas mesurées, et la chimie réelle de ces voitures ne correspond pas toujours aux quatre familles du dataset (la Leaf, par exemple). Variante neutre : « Citadine · 2021 · 110 000 km ». Dans les deux cas, une ligne « profils illustratifs » accompagne la liste.</div>
+  <div class="choice"><b>Pare-brise : rien, ou la vitesse seule ?</b> La proposition retire tout. On peut garder la vitesse, qui n'est affichée nulle part ailleurs.</div>
+  <div class="choice"><b>Le zoom au clic sur l'écran de droite</b> : à garder, ou préfères-tu un écran simplement plus grand, sans mouvement de caméra ?</div>
+</main>
+</body>
+</html>

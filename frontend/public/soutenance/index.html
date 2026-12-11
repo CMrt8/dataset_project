@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voltaevum · Battery intelligence</title>
+<meta name="claude:search" content="Demo Day presentation in 3D for Voltaevum (D.A.T.A.S.E.T. at Le Wagon): machine learning that predicts the state of health, remaining life, failure risk and resale value of electric vehicle batteries. One WebGL world shaped like the inside of a battery pack, eight stations at increasing depth, the camera flies from one to the next with the keyboard or the mouse wheel. Content (titles, charts, score table, impact cards, looping demo video) is embedded in the scene with three.js CSS3D. Replaces a PowerPoint.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Monde sombre (fond #1F3A3A du projet), texte clair, deux accents à sens fixe : orange prévenir, bleu-vert prolonger. Rouge réservé au seuil 80 %. */
+  --bg: #1F3A3A;
+  --ink: #F4F4F2;
+  --grey: #B9C7C7;
+  --grey-2: #7F9A9A;
+  --line: rgba(255, 255, 255, .18);
+  --orange: #F08C4F;
+  --teal: #2BB8BB;
+  --brand: #4FA69C;
+  --red: #FF6B6B;
+  --font-title: "Montserrat", "Arial Black", sans-serif;
+  --font-body: "Lato", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--bg); }
+body { color: var(--ink); font-family: var(--font-body); font-size: 22px; line-height: 1.4; cursor: default; user-select: none; -webkit-user-select: none; }
+#gl, #css { position: fixed; inset: 0; }
+#gl { z-index: 0; }
+#gl canvas { display: block; }
+#css { z-index: 1; pointer-events: none; }
+#fallback { position: fixed; inset: 0; display: none; place-items: center; padding: 48px; text-align: center; color: var(--grey); z-index: 5; }
+
+/* Panneaux : 1 unité du monde = 1 px, conçus pour une zone sûre de 1600 × 900 */
+.panel { position: absolute; color: var(--ink); will-change: transform, opacity; backface-visibility: hidden; }
+.panel.interactive { pointer-events: auto; }
+h1, h2 { font-family: var(--font-title); font-weight: 800; line-height: 1.1; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: 44px; }
+h1 { font-size: 92px; }
+.sub { color: var(--grey); font-size: 24px; margin-top: 8px; }
+.foot { display: flex; justify-content: space-between; align-items: end; gap: 24px; font-size: 20px; color: var(--grey); }
+.sources { font-size: 16px; color: var(--grey); line-height: 1.35; }
+strong { font-weight: 700; color: var(--ink); }
+.num { font-variant-numeric: tabular-nums; }
+.orange { color: var(--orange); }
+.teal { color: var(--teal); }
+svg { display: block; overflow: visible; }
+.svg-text { font-family: var(--font-body); fill: var(--ink); }
+.svg-muted { font-family: var(--font-body); fill: var(--grey); }
+
+/* Points de progression */
+.dots { position: fixed; right: 28px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 14px; z-index: 10; }
+.dots button { width: 10px; height: 10px; border-radius: 50%; border: 0; padding: 0; background: rgba(255,255,255,.28); transition: transform .3s, background .3s; cursor: pointer; }
+.dots button.on { transform: scale(1.6); background: var(--dot, var(--teal)); }
+.dots button:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+.hint { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); font-size: 15px; color: var(--grey); letter-spacing: .04em; z-index: 10; opacity: 0; transition: opacity .6s; }
+.hint.on { opacity: .8; }
+
+/* 1. Ouverture : identité Voltaevum */
+.brand { display: grid; justify-items: center; text-align: center; gap: 18px; }
+.mark { width: 260px; height: 180px; margin-bottom: 10px; }
+.mark polyline, .mark line { fill: none; stroke-width: 20; stroke-linecap: round; stroke-linejoin: round; }
+.wordmark { font-family: var(--font-title); font-weight: 600; font-size: 86px; letter-spacing: .32em; margin-left: .32em; line-height: 1; white-space: nowrap; }
+.wordmark .l { display: inline-block; }
+.brand-cat { font-size: 30px; letter-spacing: .22em; margin-left: .22em; color: var(--grey); text-transform: uppercase; }
+.rule { width: 780px; height: 1px; background: rgba(255,255,255,.3); margin: 16px 0 10px; transform-origin: 50% 50%; }
+.tagline { font-style: italic; font-size: 48px; line-height: 1.2; }
+.tagline .w { display: inline-block; }
+.tagline-fr { color: var(--grey); font-size: 26px; }
+
+/* 2. Contexte */
+.lab { position: absolute; font-size: 22px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.lab.yr { font-weight: 400; color: var(--grey); font-size: 20px; }
+.lab.cap { left: 10px; top: 8px; font-weight: 400; color: var(--grey); font-size: 18px; }
+.big { font-family: var(--font-title); font-weight: 800; font-size: 104px; line-height: 1; letter-spacing: -0.02em; }
+.big-l { font-size: 26px; color: var(--grey); margin-top: 10px; max-width: 22ch; }
+.conclusion { font-size: 30px; font-weight: 700; margin-top: 36px; }
+
+/* 4. Deux défis */
+.chart { width: 100%; height: auto; }
+.chart .axis line { stroke: var(--grey-2); stroke-width: 2; }
+.chart .grid line { stroke: rgba(255,255,255,.12); stroke-width: 1; }
+.chart .tick { font-size: 18px; fill: var(--grey); font-family: var(--font-body); }
+.chart .curve { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.chart .zone { opacity: 0; }
+.chart .lbl { font-family: var(--font-body); font-size: 20px; font-weight: 700; }
+.chart .ref { stroke-dasharray: 10 10; stroke-width: 3; fill: none; }
+.msg { display: grid; gap: 28px; }
+.msg p { font-size: 28px; font-weight: 700; line-height: 1.3; opacity: 0; }
+.msg p span { font-weight: 400; color: var(--ink); }
+.illu-note { font-size: 16px; color: var(--grey); text-align: right; margin-top: 4px; }
+
+/* 3. Données */
+.fleet { width: 100%; height: auto; }
+.fleet .tag { font-family: var(--font-body); font-size: 24px; fill: var(--ink); }
+.fleet .tag tspan.k { font-weight: 700; }
+.fleet .tag-line { stroke: var(--grey); stroke-width: 2; fill: none; }
+.fleet .pulse { fill: var(--orange); }
+.fleet .pulse.teal { fill: var(--teal); }
+.fleet .ping { fill: none; stroke: var(--orange); stroke-width: 1.4; opacity: 0; }
+.fleet .packet { fill: var(--teal); }
+.fleet .flat { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.fleet .fill { fill: #2D4A4B; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+.fleet .glass { fill: rgba(154,212,214,.35); }
+.fleet .spoke { stroke: var(--grey-2); stroke-width: 1.6; }
+.final-line { font-size: 30px; font-weight: 700; }
+
+/* 5. Modèle */
+.diagram { width: 100%; height: auto; }
+.diagram .wire { fill: none; stroke: rgba(255,255,255,.3); stroke-width: 2.5; }
+.diagram .flat { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.diagram .out { font-family: var(--font-body); font-size: 22px; fill: var(--ink); }
+.diagram .grp { font-family: var(--font-title); font-weight: 700; font-size: 20px; }
+table { border-collapse: collapse; width: 100%; font-size: 20px; }
+th { text-align: left; font-weight: 400; color: var(--grey); font-size: 17px; padding: 0 12px 8px 0; border-bottom: 2px solid var(--line); }
+th.n, td.n { text-align: right; }
+td { padding: 7px 12px 7px 0; border-bottom: 1px solid var(--line); }
+td small { display: inline; margin-left: 10px; font-size: 14px; color: var(--grey); white-space: nowrap; }
+td.g { font-family: var(--font-title); font-weight: 700; font-size: 19px; vertical-align: middle; width: 150px; border-bottom: 2px solid var(--line); }
+td.m { font-family: var(--font-title); font-weight: 800; font-size: 26px; color: var(--ink); white-space: nowrap; }
+td.m.dim { color: var(--grey-2); font-weight: 600; }
+.note { font-size: 16px; color: var(--grey); margin-top: 14px; }
+
+/* 6 et 7. Cartes */
+.card { background: rgba(255,255,255,.06); border-left: 4px solid var(--tone); padding: 36px 40px; display: grid; gap: 14px; align-content: start; position: relative; }
+.card h3 { font-family: var(--font-title); font-weight: 700; font-size: 26px; color: var(--tone); }
+.card .big { color: var(--ink); font-size: 56px; white-space: nowrap; }
+.card ul { list-style: none; padding: 0; display: grid; gap: 10px; font-size: 21px; color: var(--grey); margin-top: 8px; }
+.card li::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); margin-right: 12px; vertical-align: middle; }
+.transition { font-size: 22px; color: var(--grey); margin-bottom: 10px; }
+.press { position: absolute; right: 36px; top: 32px; width: 150px; height: auto; }
+
+/* 8. Démo */
+.video-slot { position: relative; aspect-ratio: 3456 / 2168; width: 100%; border: 1px solid rgba(249,249,249,.35); border-radius: 6px; overflow: hidden; display: grid; place-items: center; background: rgba(0,0,0,.3); }
+.video-slot video { width: 100%; height: 100%; object-fit: contain; display: none; }
+.video-slot.has video { display: block; }
+.video-slot .ph { color: var(--grey); font-size: 20px; }
+.video-slot.has .ph { display: none; }
+.video-slot .enlarge { position: absolute; right: 14px; top: 14px; font: 600 15px var(--font-body); color: var(--ink); background: rgba(0,0,0,.55); border: 1px solid rgba(249,249,249,.4); border-radius: 999px; padding: 8px 16px; cursor: pointer; opacity: 0; transition: opacity .3s, background .3s; }
+.video-slot:hover .enlarge, .video-slot.big .enlarge { opacity: 1; }
+.video-slot .enlarge:hover { background: rgba(0,0,0,.8); }
+.demo-line { font-size: 30px; font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fleet .pulse { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<div id="gl"></div>
+<div id="css"></div>
+<div id="fallback"><div>This page needs WebGL.<br>Open it with a recent Chrome, Edge, Firefox or Safari.</div></div>
+<nav class="dots" aria-label="Stations" id="dots"></nav>
+<div class="hint" id="hint">→ or scroll to continue · ← to go back</div>
+
+<!-- Réserve des panneaux : déplacés dans la scène 3D au démarrage. data-s = station (0 à 7), data-pos = x,y,z en unités du monde (1 unité = 1 px), data-ry = rotation autour de l'axe vertical, en degrés. -->
+<div id="pool" hidden>
+
+<!-- 1. Ouverture : Voltaevum -->
+<div class="panel" id="p1a" data-s="0" data-pos="0,40,0" style="width:1100px">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 260 180" aria-label="Voltaevum monogram">
+      <polyline id="markV" points="16,18 84,164 152,18" stroke="#4FA69C"/>
+      <polyline id="markA" points="110,164 180,18 250,164" stroke="#F4F4F2"/>
+      <line id="markBar" x1="138" y1="118" x2="222" y2="118" stroke="#F4F4F2"/>
+    </svg>
+    <div class="wordmark" id="wordmark">VOLTAEVUM</div>
+    <div class="brand-cat" id="brandCat">Battery intelligence</div>
+    <div class="rule" id="rule"></div>
+    <p class="tagline" id="tagline">Predict the future. Extend the life.</p>
+    <p class="tagline-fr" id="taglineFr">Prédire l'avenir. Prolonger la durée de vie.</p>
+  </div>
+</div>
+<div class="panel" id="p1b" data-s="0" data-pos="0,-400,60" style="width:1480px">
+  <div class="foot"><span>Le Wagon · Demo Day · December 2026</span><span>Thomas · Corentin · Fabian · Raphaël</span></div>
+</div>
+
+<!-- 2. Contexte et enjeu -->
+<div class="panel" id="p2h" data-s="1" data-pos="0,390,40" style="width:1480px">
+  <h2 data-enter>Context and stakes: the battery is the most expensive part of the vehicle</h2>
+</div>
+<div class="panel" id="p2a" data-s="1" data-pos="-280,-60,0" style="width:1000px;height:760px">
+  <div class="lab cap">Global electric car sales, in millions</div>
+</div>
+<div class="panel" id="p2b" data-s="1" data-pos="540,-60,-240" data-ry="-16" style="width:560px">
+  <div class="big num" data-enter data-range="30,40" data-tpl="{a} to {b}%">30 to 40%</div>
+  <div class="big-l" data-enter>of an electric vehicle's price is the battery¹</div>
+  <p class="conclusion" data-enter>Maximizing its lifetime and reliability becomes vital.</p>
+</div>
+<div class="panel" id="p2s" data-s="1" data-pos="0,-420,60" style="width:1480px">
+  <p class="sources" data-enter>1. McKinsey, The future of affordable EVs, 2026 · Sales: IEA, Global EV Outlook 2023 to 2026</p>
+</div>
+
+<!-- 4. Les données -->
+<div class="panel" id="p4h" data-s="3" data-pos="0,390,40" style="width:1480px">
+  <h2 data-enter>An electric vehicle already produces, for free, the data we need</h2>
+</div>
+<div class="panel" id="p4a" data-s="3" data-pos="0,-30,0" style="width:1600px">
+  <svg class="fleet" id="fleet" viewBox="0 0 1600 600" role="img" aria-label="A factory cars drive out of, a fleet in the foreground, one car with its sensors sending data to the cloud, clouds and a thermometer">
+    <g id="factory" class="flat">
+      <path d="M60 300 L60 230 L120 190 L120 230 L180 190 L180 230 L240 190 L240 300 Z"/>
+      <rect x="250" y="150" width="22" height="150"/>
+      <path d="M90 300 V262 H120 V300"/><path d="M150 300 V262 H180 V300"/>
+    </g>
+    <path class="flat" id="road" d="M60 300 H1540"/>
+    <path id="road2" d="M300 300 Q 700 330 1100 420" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2"/>
+    <g id="line"></g>
+    <g id="fleetGroup"></g>
+    <path id="uplink" d="M1300 238 C 1270 170, 1170 140, 1082 112" fill="none" stroke="none"/>
+    <g id="packets"></g>
+    <g id="hero"></g>
+    <g class="flat" id="climate">
+      <path d="M1000 90 q0 -30 30 -30 q10 -25 40 -20 q30 -5 40 20 q30 0 30 25 q0 25 -30 25 H1030 q-30 0 -30 -20 Z"/>
+      <path d="M1210 120 q0 -24 24 -24 q8 -18 32 -16 q24 -4 32 16 q24 0 24 20 q0 20 -24 20 H1234 q-24 0 -24 -16 Z"/>
+      <rect x="1430" y="40" width="26" height="110" rx="13"/><circle cx="1443" cy="165" r="20"/><line id="mercury" x1="1443" y1="165" x2="1443" y2="165" stroke-width="8" stroke="#F08C4F"/>
+    </g>
+    <g class="tags">
+      <g class="tag-g" id="tagUsine"><path class="tag-line" d="M150 190 V120 H170"/><text class="tag" x="178" y="112"><tspan class="k">Factory:</tspan> chemistry, capacity, BMS firmware</text></g>
+      <g class="tag-g" id="tagCapteurs"><path class="tag-line" d="M1300 330 V380 H1280"/><text class="tag" x="1270" y="412" text-anchor="end"><tspan class="k">Car sensors:</tspan> voltage, current, cycles, discharge</text></g>
+      <g class="tag-g" id="tagClimat"><path class="tag-line" d="M1140 150 V200 H1120"/><text class="tag" x="1110" y="232" text-anchor="end"><tspan class="k">Climate:</tspan> temperature, humidity, altitude</text></g>
+      <g class="tag-g" id="tagUsage"><path class="tag-line" d="M700 500 V540 H720"/><text class="tag" x="728" y="548"><tspan class="k">Usage and servicing:</tspan> km per day, fast charging, services</text></g>
+    </g>
+  </svg>
+</div>
+<div class="panel" id="p4f" data-s="3" data-pos="0,-410,60" style="width:1480px">
+  <p class="final-line" data-enter>Every car that leaves the factory enriches the database.</p>
+</div>
+
+<!-- 3. Les deux défis -->
+<div class="panel" id="p3h" data-s="2" data-pos="0,390,40" style="width:1480px">
+  <h2 data-enter>Two challenges to get the most out of a battery</h2>
+</div>
+<div class="panel" id="p3a" data-s="2" data-pos="-250,-50,0" data-ry="8" style="width:1000px">
+  <svg class="chart" id="chart" viewBox="0 0 1000 560" role="img" aria-label="State of health as a percentage of initial capacity against years of use, illustrative curve"></svg>
+  <p class="illu-note">Illustrative curve</p>
+</div>
+<div class="panel" id="p3b" data-s="2" data-pos="570,-40,-260" data-ry="-18" style="width:540px">
+  <div class="msg">
+    <p class="orange" id="msg2">Prevent failure: <span>fewer breakdowns straighten the fleet's curve and push back the end of life.</span></p>
+    <p class="teal" id="msg3">Extend the life: <span>below 80%, the battery leaves the car for stationary storage, down to 50%.</span></p>
+  </div>
+</div>
+
+<!-- 5. Le modèle -->
+<div class="panel" id="p5h" data-s="4" data-pos="0,390,40" style="width:1480px">
+  <h2 data-enter>Trained on our fleet, multiple models predict our targets</h2>
+</div>
+<div class="panel" id="p5a" data-s="4" data-pos="0,195,0" style="width:1400px">
+  <svg class="diagram" id="diagram" viewBox="0 0 1600 360" role="img" aria-label="Input data converges into the model, which produces the outputs grouped under two challenges">
+    <g class="flat">
+      <g id="inputs"><g transform="translate(60 40)"><path d="M0 60 V30 L18 18 V30 L36 18 V30 L54 18 V60 Z"/><rect x="58" y="6" width="8" height="54"/></g>
+      <g transform="translate(60 120)"><path d="M2 36 V22 Q2 16 8 16 H20 L28 6 H52 L60 16 H72 Q78 16 78 22 V36 Z"/><circle cx="20" cy="38" r="6"/><circle cx="60" cy="38" r="6"/><circle cx="40" cy="10" r="3" fill="#F08C4F" stroke="none"/></g>
+      <g transform="translate(60 200)"><path d="M6 50 q0 -22 22 -22 q6 -18 28 -14 q22 -4 30 14 q22 0 22 20 q0 20 -22 20 H28 q-22 0 -22 -18 Z"/></g>
+      <g transform="translate(56 268)"><path d="M4 30 L44 4 L84 30 V66 H4 Z"/><path d="M16 66 V40 H72 V66"/><path d="M26 60 V54 Q26 50 30 50 H36 L41 43 H53 L58 50 H64 Q68 50 68 54 V60 Z"/><circle cx="34" cy="62" r="3.5"/><circle cx="60" cy="62" r="3.5"/></g></g>
+      <g id="brain" transform="translate(700 90)">
+        <path d="M100 20 q-40 -30 -70 10 q-30 10 -20 50 q-20 30 20 50 q10 40 60 30 q30 30 60 -10 q40 10 50 -30 q30 -20 10 -50 q10 -40 -30 -45 q-30 -30 -80 -5 Z"/>
+        <path d="M100 20 V150 M60 50 q20 10 40 0 M100 60 q25 -10 45 10 M55 100 q25 -10 45 10 M100 110 q20 15 50 -5"/>
+      </g>
+    </g>
+    <g class="wire" id="wires">
+      <path id="w1" d="M140 70 C 400 70, 500 150, 700 160"/>
+      <path id="w2" d="M140 150 C 400 150, 500 165, 700 170"/>
+      <path id="w3" d="M140 230 C 400 230, 500 180, 700 180"/>
+      <path id="w4" d="M140 310 C 400 310, 500 200, 700 190"/>
+      <path id="w5" d="M920 150 C 1000 150, 1040 70, 1120 70"/>
+      <path id="w6" d="M920 190 C 1000 190, 1040 250, 1120 250"/>
+    </g>
+    <g id="outputs">
+      <text class="grp" x="1130" y="48" fill="#F08C4F">Prevent failure</text>
+      <text class="out" x="1130" y="86">Failure risk</text>
+      <text class="out" x="1130" y="118">Degradation category</text>
+      <text class="grp" x="1130" y="228" fill="#2BB8BB">Extend the life</text>
+      <text class="out" x="1130" y="266">Remaining useful life</text>
+      <text class="out" x="1130" y="298">Resale value</text>
+      <text class="out" x="1130" y="330">State of health (SOH)</text>
+    </g>
+    <g id="sparks"></g>
+  </svg>
+</div>
+<div class="panel" id="p5b" data-s="4" data-pos="0,-225,0" style="width:1000px">
+  <table id="scoreTable">
+    <thead><tr><th>Challenge</th><th>Target</th><th class="n">Test score</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p class="note" data-enter>Test scores on batteries never seen in training, split by battery, all 28 features.</p>
+</div>
+
+<!-- 6. Impact conducteur -->
+<div class="panel" id="p6h" data-s="5" data-pos="0,380,40" style="width:1480px">
+  <h2 data-enter>The financial impact: turning the prediction into euros</h2><p class="sub" data-enter>For the driver</p>
+</div>
+<div class="panel" id="p6a" data-s="5" data-pos="-430,-60,-40" data-ry="14" style="width:720px">
+  <article class="card" style="--tone: var(--orange)" data-enter>
+    <h3>Avoid a breakdown</h3>
+    <div class="big num" data-range="7000,12000" data-tpl="€{a} to €{b}">€7,000 to €12,000</div>
+    <ul><li>Battery replaced on a common model, fitting included³</li><li>The model flags the high risk before the failure: the vehicle reaches the workshop in time</li></ul>
+  </article>
+</div>
+<div class="panel" id="p6b" data-s="5" data-pos="430,-60,-40" data-ry="-14" style="width:720px">
+  <article class="card" style="--tone: var(--teal)" data-enter>
+    <h3>Offer a second life</h3>
+    <div class="big num" data-range="1500,4500" data-tpl="€{a} to €{b}">€1,500 to €4,500</div>
+    <ul><li>Resale value of a 50 kWh pack at 75% SOH: 35 to 40 usable kWh at €40 to €120 per kWh on the second-life market⁴</li><li>Instead of paying to recycle it, against €15,000 to €22,000 for a new home storage system⁵</li><li>Gentle cycling: 10 to 15 more years before 50% capacity⁵</li></ul>
+  </article>
+</div>
+<div class="panel" id="p6s" data-s="5" data-pos="0,-420,60" style="width:1480px">
+  <p class="sources" data-enter>3. Autohero, Battery replacement, 2025 · 4. Circular Energy Storage, used EV battery prices, Q4 2025 (EU average €37/kWh) · Energy-Storage.news, second-life BESS supply, 2025 (€60 to €160/kWh by module quality) · 5. Team estimates</p>
+</div>
+
+<!-- 7. Impact constructeur -->
+<div class="panel" id="p7h" data-s="6" data-pos="0,370,40" style="width:1480px">
+  <p class="transition" data-enter>But the carmaker is the one holding the data.</p><h2 data-enter>For the carmaker, the same prediction protects the brand and compliance</h2>
+</div>
+<div class="panel" id="p7a" data-s="6" data-pos="-430,-80,-40" data-ry="14" style="width:720px">
+  <article class="card" style="--tone: var(--orange)" data-enter>
+    <svg class="press" viewBox="0 0 150 110" aria-hidden="true" style="transform: rotate(-6deg)">
+      <rect x="6" y="6" width="138" height="98" fill="#F4F4F2" stroke="#7F9A9A" stroke-width="2"/>
+      <rect x="18" y="18" width="90" height="10" fill="#1F3A3A"/>
+      <g stroke="#9FB3B3" stroke-width="3"><line x1="18" y1="42" x2="132" y2="42"/><line x1="18" y1="52" x2="132" y2="52"/><line x1="18" y1="62" x2="132" y2="62"/><line x1="18" y1="72" x2="100" y2="72"/><line x1="18" y1="86" x2="132" y2="86"/></g>
+    </svg>
+    <h3>Avoid the incident</h3>
+    <div class="big num" data-range="3,4" data-tpl="${a} to {b} billion">$3 to 4 billion</div>
+    <ul><li>Oct. 2013: a video of a Model S on fire sends Tesla's stock down 15% in two days¹</li><li>The carmaker holds the whole fleet's data: only it can deploy the prediction</li></ul>
+  </article>
+</div>
+<div class="panel" id="p7b" data-s="6" data-pos="430,-80,-40" data-ry="-14" style="width:720px">
+  <article class="card" style="--tone: var(--teal)" data-enter>
+    <h3>Stay compliant</h3>
+    <div class="big">February 2027</div>
+    <ul>
+      <li>Mandatory battery passport for EV batteries, including their state of health²</li>
+      <li>The SOH predicted by the model feeds this passport directly</li>
+      <li>Without it, the battery cannot be placed on the EU market; no fixed fine, each member state sets its own penalties²</li>
+    </ul>
+  </article>
+</div>
+<div class="panel" id="p7s" data-s="6" data-pos="0,-420,60" style="width:1480px">
+  <p class="sources" data-enter>1. HeraldNet, "Tesla shares fall again after Model S fire", Oct. 3, 2013 · 2. Regulation (EU) 2023/1542 on batteries, art. 77 and 93</p>
+</div>
+
+<!-- 8. Démo -->
+<div class="panel" id="p8h" data-s="7" data-pos="0,390,40" style="width:1480px">
+  <h2 data-enter>Demo: the app, live</h2>
+</div>
+<div class="panel interactive" id="p8a" data-s="7" data-pos="0,-30,0" style="width:800px">
+  <div class="video-slot" id="videoSlot" data-enter>
+    <video id="demoVideo" src="demo.mp4" muted playsinline autoplay loop preload="auto"></video>
+    <span class="ph">demo.mp4 to drop next to the page</span>
+    <button class="enlarge" id="enlargeBtn" type="button" aria-pressed="false">Enlarge</button>
+  </div>
+</div>
+<div class="panel" id="p8f" data-s="7" data-pos="0,-410,60" style="width:1480px">
+  <p class="demo-line" data-enter>Enter a battery, get its state of health, its failure risk and its resale value.</p>
+</div>
+
+</div><!-- /pool -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/renderers/CSS3DRenderer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/GammaCorrectionShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+// Scores de test, toutes les colonnes (28 features) : reports/results/07_baselines.md. À confirmer avant la soutenance.
+// Scores de test (batteries jamais vues à l'entraînement, découpage par batterie, les 28 variables), par défi.
+const SCORES = [
+  { group: 'Prevent failure', tone: '#F08C4F', rows: [
+    { label: 'Risk detection',              unit: 'recall on at-risk batteries',         value: 95,    dec: 0, suf: '%' },
+    { label: 'Risk severity',               unit: 'F1 macro over the risk levels',       value: 85,    dec: 0, suf: '%' },
+  ] },
+  { group: 'Extend the life', tone: '#2BB8BB', rows: [
+    { label: 'Remaining useful life (RUL)', unit: 'mean error, a battery lives about 1,500 cycles', value: 261, dec: 0, pre: '±', suf: ' cycles' },
+    { label: 'Resale value',                unit: 'derived from the SOH, ARGUS price',   text: 'no target' },
+    { label: 'State of health (SOH)',       unit: 'mean error, on a 0 to 100% scale',    value: 0.6,   dec: 1, pre: '±', suf: ' pt' },
+    { label: 'Degradation rate',            unit: 'balanced accuracy, three categories', value: 98,    dec: 0, suf: '%' },
+  ] },
+];
+const VENTES_VE = [[2019, 2.2], [2020, 3], [2021, 6.6], [2022, 10.5], [2023, 14], [2024, 17], [2025, 20]]; // millions
+const COURBE_ACTUELLE    = [100, 98.8, 97.4, 96, 94.4, 92.8, 91, 89.1, 87.2, 85.2, 83, 80.8];                 // années 0 à 11
+const COURBE_SECONDE_VIE = [81.2, 78.6, 76.2, 73.6, 71, 68.2, 65.4, 62.4, 59.4, 56.2, 53, 49.6, 46.2];      // années 13 à 25, dans le prolongement de la courbe orange : les gains se cumulent
+const COURBE_PREVENTION  = [100, 99, 97.9, 96.7, 95.5, 94.1, 92.8, 91.3, 89.7, 88.2, 86.5, 84.8, 83, 81.2];   // années 0 à 13
+
+// Les huit stations : position dans le monde (1 unité = 1 px à l'écran quand on est devant) et cap, en radians. On descend en profondeur.
+// Ordre : 1 ouverture, 2 contexte, 3 deux défis, 4 données, 5 modèle, 6 conducteur, 7 constructeur, 8 démo.
+const STATIONS = [
+  { p: [0, 0, 0],            ry: 0,     accent: '#4FA69C' },
+  { p: [900, -150, -2600],   ry: -0.20, accent: '#F4F4F2' },
+  { p: [-800, 120, -5200],   ry: 0.18,  accent: '#2BB8BB' },
+  { p: [500, -250, -7800],   ry: -0.12, accent: '#F4F4F2' },
+  { p: [-900, 200, -10400],  ry: 0.22,  accent: '#F4F4F2' },
+  { p: [650, 0, -13000],     ry: -0.16, accent: '#F08C4F' },
+  { p: [-500, -200, -15600], ry: 0.14,  accent: '#F08C4F' },
+  { p: [0, 100, -18200],     ry: 0,     accent: '#2BB8BB' },
+];
+const DATA_S = 3, CHART_S = 2; // index des stations données et deux défis
+
+(function () {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const G = gsap;
+  const D = reduce ? 0.001 : 1; // multiplicateur de durée
+  const fmtInt = new Intl.NumberFormat('en-US');
+  const fmtDec = (v) => String(v);
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (name, attrs, parent) => { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+  const BG = 0x1F3A3A;
+  const UP = new THREE.Vector3(0, 1, 0);
+
+  /* ---------- Rendu : WebGL derrière, CSS3D devant, même caméra ---------- */
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  } catch (e) {
+    document.getElementById('fallback').style.display = 'grid'; return;
+  }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  document.getElementById('gl').appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  // Avec la chaîne de post-traitement, la correction gamma se fait à la fin : fond et brouillard sont donnés en linéaire pour ressortir au #1F3A3A du CSS
+  const bgLinear = new THREE.Color(BG).convertSRGBToLinear();
+  scene.background = bgLinear;
+  scene.fog = new THREE.FogExp2(bgLinear.getHex(), 0.00036);
+  const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 10, 40000);
+
+  const cssR = new THREE.CSS3DRenderer();
+  cssR.setSize(innerWidth, innerHeight);
+  document.getElementById('css').appendChild(cssR.domElement);
+
+  // Post-traitement : halo (bloom) sur les capuchons, les électrons, les rampes et les portes
+  let composer = null, bloom = null;
+  if (THREE.EffectComposer && THREE.UnrealBloomPass && THREE.GammaCorrectionShader) {
+    composer = new THREE.EffectComposer(renderer);
+    composer.addPass(new THREE.RenderPass(scene, camera));
+    bloom = new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.42, 0.55, 0.92);
+    composer.addPass(bloom);
+    composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
+  } else {
+    scene.background = new THREE.Color(BG); scene.fog = new THREE.FogExp2(BG, 0.00036);
+  }
+
+  // Distance caméra pour que 1600 × 900 unités tiennent à l'écran avec une marge
+  let d = 1300;
+  function computeD() {
+    const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    d = 1.07 * Math.max(900 / (2 * tanH), 1600 / (2 * tanH * camera.aspect));
+  }
+  computeD();
+
+  /* ---------- Environnement pour les reflets ---------- */
+  (function buildEnv() {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envScene = new THREE.Scene();
+    envScene.background = new THREE.Color(0x0e1a1a);
+    const mk = (w, h, c, x, y, z, rx, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); envScene.add(m); };
+    mk(14, 6, 0xffffff, 0, 8, 0, Math.PI / 2, 0);
+    mk(6, 10, 0xbfe9ea, -9, 2, 0, 0, Math.PI / 2);
+    mk(6, 10, 0xffd9c2, 9, 0, -2, 0, -Math.PI / 2);
+    mk(14, 4, 0x2bb8bb, 0, 1, -9, 0, 0);
+    scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+    pmrem.dispose();
+  })();
+
+  /* ---------- Lumières ---------- */
+  scene.add(new THREE.HemisphereLight(0x9ad4d6, 0x0a1414, 0.5));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(0.6, 1, 0.8); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0x9ad4d6, 0.3); fill.position.set(-1, 0.3, -0.5); scene.add(fill);
+
+  /* ---------- Monde : intérieur d'un pack. Sol en circuit imprimé, murs de cellules, busbars cuivre, rampes lumineuses, électrons, une porte par station ---------- */
+  const FLOOR = -700, ZMIN = -20500, ZMAX = 1500, CEIL = 1800;
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+  // Sol : texture de circuit imprimé dessinée sur un canvas, répétée ; les pistes émettent de la lumière
+  (function buildFloor() {
+    const S = 1024, cv = document.createElement('canvas'); cv.width = cv.height = S;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#122626'; g.fillRect(0, 0, S, S);
+    g.strokeStyle = 'rgba(154,212,214,.07)'; g.lineWidth = 1;
+    for (let i = 0; i <= S; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, S); g.moveTo(0, i); g.lineTo(S, i); g.stroke(); }
+    const rnd = (n) => Math.floor(Math.random() * n);
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for (let k = 0; k < 70; k++) {
+      let x = rnd(16) * 64, y = rnd(16) * 64;
+      g.strokeStyle = k % 9 === 0 ? 'rgba(240,140,79,.6)' : 'rgba(43,184,187,.5)'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(x, y);
+      const steps = 2 + rnd(4);
+      for (let j = 0; j < steps; j++) { const dir = rnd(4); const len = (1 + rnd(4)) * 64; if (dir === 0) x += len; else if (dir === 1) x -= len; else if (dir === 2) y += len; else { x += len; y += len; } g.lineTo(x, y); }
+      g.stroke();
+      g.fillStyle = g.strokeStyle; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill();
+      g.fillStyle = '#122626'; g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill();
+    }
+    for (let k = 0; k < 40; k++) { g.fillStyle = 'rgba(154,212,214,.4)'; g.beginPath(); g.arc(rnd(16) * 64, rnd(16) * 64, 4, 0, 7); g.fill(); }
+    const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(9, 14); tex.anisotropy = maxAniso; tex.encoding = THREE.sRGBEncoding;
+    const mat = new THREE.MeshPhysicalMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.55, roughness: 0.38, metalness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.25 });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(14000, 22000), mat);
+    floor.rotation.x = -Math.PI / 2; floor.position.set(0, FLOOR, (ZMIN + ZMAX) / 2); scene.add(floor);
+    // Plafond sombre, avec deux rampes de lumière qui filent vers le fond
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(14000, 22000), new THREE.MeshStandardMaterial({ color: 0x0b1616, roughness: 0.95, metalness: 0.1 }));
+    ceil.rotation.x = Math.PI / 2; ceil.position.set(0, CEIL, (ZMIN + ZMAX) / 2); scene.add(ceil);
+    const strips = []; for (let z = ZMAX; z > ZMIN; z -= 1100) { strips.push([1500, z]); strips.push([-1500, z]); }
+    const stripMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(50, 8, 820), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0x2BB8BB, emissiveIntensity: 1.6 }), strips.length);
+    const m = new THREE.Matrix4();
+    strips.forEach(([x, z], i) => stripMesh.setMatrixAt(i, m.makeTranslation(x, CEIL - 10, z)));
+    scene.add(stripMesh);
+  })();
+
+  // Cellules : corps acier, enveloppe imprimée, capuchon lumineux
+  const wrapTex = (function () {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const g = cv.getContext('2d');
+    g.fillStyle = '#153536'; g.fillRect(0, 0, 512, 256);
+    g.fillStyle = '#2BB8BB'; g.fillRect(0, 16, 512, 6); g.fillRect(0, 234, 512, 6);
+    g.fillStyle = 'rgba(244,244,242,.6)'; g.font = 'bold 54px Montserrat, Arial, sans-serif'; g.textBaseline = 'middle'; g.fillText('VOLTAEVUM', 24, 128);
+    g.font = '26px Lato, Arial, sans-serif'; g.fillStyle = 'rgba(244,244,242,.45)'; g.fillText('21700 · 5000 mAh', 340, 128);
+    const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso; return t;
+  })();
+  const matBody = new THREE.MeshPhysicalMaterial({ color: 0xb8c2c2, metalness: 0.95, roughness: 0.32 });
+  const matWrap = new THREE.MeshPhysicalMaterial({ map: wrapTex, roughness: 0.5, metalness: 0.15, clearcoat: 0.7, clearcoatRoughness: 0.2 });
+  const matCap = new THREE.MeshStandardMaterial({ color: 0x0F8A8D, emissive: 0x19c3c6, emissiveIntensity: 0.9, roughness: 0.4, metalness: 0.2 });
+  const matFrame = new THREE.MeshPhysicalMaterial({ color: 0x24393a, metalness: 0.6, roughness: 0.45 });
+  const matCopper = new THREE.MeshPhysicalMaterial({ color: 0xc9772e, metalness: 1, roughness: 0.28 });
+  const geoCell = new THREE.CylinderGeometry(34, 34, 190, 32);
+  const geoWrap = new THREE.CylinderGeometry(35.5, 35.5, 152, 32, 1, true);
+  const geoCap = new THREE.CylinderGeometry(24, 24, 10, 28);
+  function makeCell() {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(geoCell, matBody));
+    g.add(new THREE.Mesh(geoWrap, matWrap));
+    const c = new THREE.Mesh(geoCap, matCap); c.position.y = 100; g.add(c);
+    return g;
+  }
+  function makeModule(scale) {
+    const g = new THREE.Group();
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const cell = makeCell(); cell.position.set(c * 84 - 126, 0, r * 84 - 84); g.add(cell); }
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(420, 16, 300), matFrame); frame.position.y = -100; g.add(frame);
+    const frame2 = frame.clone(); frame2.position.y = 70; frame2.scale.set(1, 0.6, 1); g.add(frame2);
+    const bus = new THREE.Mesh(new THREE.BoxGeometry(400, 6, 18), matCopper); bus.position.set(0, 108, -84); g.add(bus);
+    const bus2 = bus.clone(); bus2.position.z = 84; g.add(bus2);
+    g.scale.setScalar(scale);
+    return g;
+  }
+
+  // Murs : des rangées de grosses cellules debout, de chaque côté du chemin, comme dans un pack ouvert, reliées par des busbars en cuivre
+  (function buildWalls() {
+    const sc = 1.7, step = 200, rows = [[3300, 0], [3500, step / 2], [3700, 0]];
+    const list = [];
+    rows.forEach(([x, off]) => { for (let z = ZMAX; z > ZMIN; z -= step) { list.push([x, z + off]); list.push([-x, z + off]); } });
+    const body = new THREE.InstancedMesh(geoCell, matBody, list.length);
+    const wrap = new THREE.InstancedMesh(geoWrap, matWrap, list.length);
+    const cap = new THREE.InstancedMesh(geoCap, matCap, list.length);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sv = new THREE.Vector3(sc, sc, sc);
+    list.forEach(([x, z], i) => {
+      v.set(x, FLOOR + 95 * sc, z); body.setMatrixAt(i, m.compose(v, q, sv)); wrap.setMatrixAt(i, m);
+      v.set(x, FLOOR + 195 * sc, z); cap.setMatrixAt(i, m.compose(v, q, sv));
+    });
+    scene.add(body, wrap, cap);
+    rows.forEach(([x]) => [x, -x].forEach((xx) => { const b = new THREE.Mesh(new THREE.BoxGeometry(70, 22, ZMAX - ZMIN), matCopper); b.position.set(xx, FLOOR + 195 * sc + 14, (ZMIN + ZMAX) / 2); scene.add(b); }));
+    // une seconde couche en hauteur, allongée, comme des modules empilés
+    const list2 = [];
+    for (let z = ZMAX; z > ZMIN; z -= 460) { list2.push([3450, z]); list2.push([-3450, z]); }
+    const body2 = new THREE.InstancedMesh(geoCell, matBody, list2.length);
+    const wrap2 = new THREE.InstancedMesh(geoWrap, matWrap, list2.length);
+    const cap2 = new THREE.InstancedMesh(geoCap, matCap, list2.length);
+    const qz = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2)), s2 = new THREE.Vector3(2.2, 2.2, 2.2);
+    list2.forEach(([x, z], i) => {
+      v.set(x, FLOOR + 560, z); body2.setMatrixAt(i, m.compose(v, qz, s2)); wrap2.setMatrixAt(i, m);
+      v.set(x - Math.sign(x) * 220, FLOOR + 560, z); cap2.setMatrixAt(i, m.compose(v, qz, s2));
+    });
+    scene.add(body2, wrap2, cap2);
+    [3450, -3450].forEach((x) => { const b = new THREE.Mesh(new THREE.BoxGeometry(40, 40, ZMAX - ZMIN), matCopper); b.position.set(x - Math.sign(x) * 240, FLOOR + 560, (ZMIN + ZMAX) / 2); scene.add(b); });
+  })();
+
+  // Électrons : des points qui filent le long des murs et du sol
+  const electrons = (function buildElectrons() {
+    const n = 1600, pos = new Float32Array(n * 3), spd = new Float32Array(n);
+    const lanes = [];
+    for (let k = 0; k < 7; k++) { lanes.push([3150 - k * 36, FLOOR + 30 + k * 90]); lanes.push([-(3150 - k * 36), FLOOR + 30 + k * 90]); }
+    for (let k = 0; k < 12; k++) lanes.push([-2750 + k * 500, FLOOR + 14]);
+    for (let i = 0; i < n; i++) {
+      const [x, y] = lanes[i % lanes.length];
+      pos[i * 3] = x + (Math.random() - 0.5) * 20; pos[i * 3 + 1] = y + (Math.random() - 0.5) * 20; pos[i * 3 + 2] = ZMAX - Math.random() * (ZMAX - ZMIN);
+      spd[i] = 500 + Math.random() * 900;
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({ color: 0x9ff0f2, size: 11, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
+    const pts = new THREE.Points(geo, mat); scene.add(pts);
+    return { pts, pos, spd, n };
+  })();
+
+  // Poussière fine
+  (function buildParticles() {
+    const n = 900, pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 5000; pos[i * 3 + 1] = FLOOR + Math.random() * 2400; pos[i * 3 + 2] = ZMAX - Math.random() * (ZMAX - ZMIN); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0x9ad4d6, size: 5, sizeAttenuation: true, transparent: true, opacity: 0.5, depthWrite: false })));
+  })();
+
+  // Portes : un anneau lumineux autour de chaque station, qu'on traverse en arrivant
+  const gates = [];
+  const matGate = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0x2BB8BB, emissiveIntensity: 1.3, transparent: true, opacity: 0.45 });
+  const matGateIn = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xF08C4F, emissiveIntensity: 1.2, transparent: true, opacity: 0.35 });
+  const geoGate = new THREE.TorusGeometry(1500, 9, 10, 120), geoGateIn = new THREE.TorusGeometry(1380, 4, 8, 120);
+
+  /* ---------- Stations : un groupe par station, panneaux CSS3D et objets WebGL dedans ---------- */
+  const groups = STATIONS.map((s) => { const g = new THREE.Group(); g.position.set(...s.p); g.rotation.y = s.ry; scene.add(g); return g; });
+  groups.forEach((g) => {
+    const r = new THREE.Mesh(geoGate, matGate); r.position.z = -420; g.add(r); const r2 = new THREE.Mesh(geoGateIn, matGateIn); r2.position.z = -440; g.add(r2); gates.push(r, r2);
+    const light = new THREE.PointLight(0x9ad4d6, 0.9, 4200, 2); light.position.set(0, 650, 350); g.add(light);
+  });
+  const panels = [];
+  Array.from(document.querySelectorAll('#pool .panel')).forEach((p) => {
+    const si = +p.dataset.s;
+    const [x, y, z] = p.dataset.pos.split(',').map(Number);
+    const obj = new THREE.CSS3DObject(p);
+    obj.position.set(x, y, z);
+    obj.rotation.y = THREE.MathUtils.degToRad(+(p.dataset.ry || 0));
+    p.style.pointerEvents = p.classList.contains('interactive') ? 'auto' : 'none';
+    groups[si].add(obj);
+    panels.push({ el: p, obj, s: si });
+  });
+
+  // Station 1 et 8 : un module de cellules qui tourne lentement
+  const module1 = makeModule(0.55); module1.position.set(720, 330, -520); module1.rotation.set(0.6, 0.4, 0); groups[0].add(module1);
+  const module8 = makeModule(0.8); module8.position.set(760, 40, -620); module8.rotation.set(0.5, -0.3, 0); groups[7].add(module8);
+
+  // Station 2 : barres en volume, étiquettes dans le panneau p2a (1000 × 760, centre en 500, 380)
+  const bars3d = [];
+  (function buildBars() {
+    const barsG = new THREE.Group(); barsG.position.set(-280, -60, 0); groups[1].add(barsG);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(960, 14, 260), matFrame); plate.position.set(0, -307, 0); barsG.add(plate);
+    const n = VENTES_VE.length, bw = 90, gap = 40, max = 22, maxH = 600, base = -300;
+    const matGrey = new THREE.MeshPhysicalMaterial({ color: 0xB9C7C7, metalness: 0.1, roughness: 0.35, clearcoat: 0.6 });
+    const matTeal = new THREE.MeshPhysicalMaterial({ color: 0x1FA9AC, metalness: 0.2, roughness: 0.3, clearcoat: 0.8, emissive: 0x0F8A8D, emissiveIntensity: 0.25 });
+    const geo = new THREE.BoxGeometry(bw, 1, bw); geo.translate(0, 0.5, 0);
+    const lab = document.getElementById('p2a');
+    VENTES_VE.forEach(([yr, v], i) => {
+      const xc = -((n * bw + (n - 1) * gap) / 2) + i * (bw + gap) + bw / 2;
+      const h = v / max * maxH;
+      const m = new THREE.Mesh(geo, i === n - 1 ? matTeal : matGrey);
+      m.position.set(xc, base, 0); m.scale.y = h; m.userData.h = h; barsG.add(m); bars3d.push(m);
+      const val = document.createElement('span'); val.className = 'lab val num'; val.textContent = fmtDec(v);
+      val.style.left = (500 + xc) + 'px'; val.style.top = (380 - base - h - 44) + 'px'; lab.appendChild(val);
+      const y = document.createElement('span'); y.className = 'lab yr'; y.textContent = yr;
+      y.style.left = (500 + xc) + 'px'; y.style.top = (380 - base + 22) + 'px'; lab.appendChild(y);
+    });
+    G.set('#p2a .lab', { xPercent: -50 });
+    G.set('#p2a .lab.cap', { xPercent: 0 });
+  })();
+
+  // Station 3 (données) : un parc de voitures en volume qui roule derrière l'illustration, phares et capteur sur le toit
+  const cars3d = [];
+  const carsG = new THREE.Group(); groups[DATA_S].add(carsG); carsG.visible = false;
+  (function buildCars() {
+    const matCar = new THREE.MeshPhysicalMaterial({ color: 0x2d4a4b, metalness: 0.6, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 });
+    const matGlass = new THREE.MeshPhysicalMaterial({ color: 0x9ad4d6, metalness: 0.3, roughness: 0.08, clearcoat: 1, transparent: true, opacity: 0.8 });
+    const matWheel = new THREE.MeshStandardMaterial({ color: 0x0c1515, roughness: 0.85 });
+    const matHead = new THREE.MeshBasicMaterial({ color: 0xfff1c0 });
+    const matSensor = new THREE.MeshBasicMaterial({ color: 0xF08C4F });
+    const body = new THREE.BoxGeometry(200, 56, 92), cabin = new THREE.BoxGeometry(110, 46, 80), wheel = new THREE.CylinderGeometry(22, 22, 16, 18), bulb = new THREE.SphereGeometry(6, 10, 8);
+    function car() {
+      const g = new THREE.Group();
+      const b = new THREE.Mesh(body, matCar); b.position.y = 50; g.add(b);
+      const c = new THREE.Mesh(cabin, matGlass); c.position.set(-8, 100, 0); g.add(c);
+      [[-64, 48], [64, 48], [-64, -48], [64, -48]].forEach(([x, z]) => { const w = new THREE.Mesh(wheel, matWheel); w.rotation.x = Math.PI / 2; w.position.set(x, 22, z); g.add(w); });
+      [[-36], [36]].forEach(([z]) => { const h = new THREE.Mesh(bulb, matHead); h.position.set(101, 56, z); g.add(h); });
+      const s = new THREE.Mesh(bulb, matSensor); s.position.set(-8, 128, 0); s.scale.setScalar(0.7); g.add(s); g.userData.sensor = s;
+      return g;
+    }
+    const floorLocal = FLOOR - STATIONS[DATA_S].p[1];
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) {
+      const m = car();
+      const z = -900 - r * 420;
+      m.position.set(-1300 + c * 440 + (r % 2) * 150, floorLocal, z);
+      m.rotation.y = (Math.random() - 0.5) * 0.12;
+      m.userData.ph = Math.random() * 6.28; m.userData.v = 90 + r * 35 + Math.random() * 30; m.userData.z0 = z;
+      carsG.add(m); cars3d.push(m);
+    }
+  })();
+
+
+  /* ---------- Caméra : pose cible et vol ---------- */
+  const cam = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), roll: 0 };
+  const par = { x: 0, y: 0 }, tgt = { x: 0, y: 0 };
+  function poseOf(i) {
+    const g = groups[i];
+    return { pos: new THREE.Vector3(0, 0, d).applyQuaternion(g.quaternion).add(g.position), quat: g.quaternion.clone() };
+  }
+  let flight = null;
+  function fly(i, onArrive, onDone) {
+    const from = { pos: cam.pos.clone(), quat: cam.quat.clone() };
+    const to = poseOf(i);
+    if (reduce) { cam.pos.copy(to.pos); cam.quat.copy(to.quat); cam.roll = 0; onArrive(); onDone(); return; }
+    const dir = to.pos.clone().sub(from.pos); const dist = dir.length(); dir.normalize();
+    const sign = i % 2 ? 1 : -1;
+    const side = new THREE.Vector3().crossVectors(dir, UP).normalize().multiplyScalar(Math.min(dist * 0.16, 420) * sign);
+    const ctrl = from.pos.clone().add(to.pos).multiplyScalar(0.5).add(side).add(new THREE.Vector3(0, Math.min(dist * 0.08, 240), 0));
+    const o = { t: 0 };
+    const dur = 1.5 + Math.min(dist / 9000, 0.9);
+    let arrived = false;
+    if (flight) flight.kill();
+    flight = G.to(o, {
+      t: 1, duration: dur, ease: 'power2.inOut',
+      onUpdate() {
+        const t = o.t, u = 1 - t;
+        if (!arrived && t >= 0.62) { arrived = true; onArrive(); }
+        cam.pos.set(
+          u * u * from.pos.x + 2 * u * t * ctrl.x + t * t * to.pos.x,
+          u * u * from.pos.y + 2 * u * t * ctrl.y + t * t * to.pos.y,
+          u * u * from.pos.z + 2 * u * t * ctrl.z + t * t * to.pos.z);
+        cam.quat.copy(from.quat).slerp(to.quat, t);
+        cam.roll = Math.sin(Math.PI * t) * 0.045 * sign;
+      },
+      onComplete() { flight = null; cam.roll = 0; cam.pos.copy(to.pos); cam.quat.copy(to.quat); if (!arrived) { arrived = true; onArrive(); } onDone(); },
+    });
+  }
+
+  /* ---------- Station 3 : voitures du schéma, construites ici pour animer roues, capteurs et trafic ---------- */
+  const E_OUT = 'power2.out', E_IN = 'sine.inOut';
+  function svgCar(parent, x, y, s, opts = {}) {
+    const g = el('g', { transform: `translate(${x} ${y}) scale(${s})` }, parent);
+    const inner = el('g', {}, g);
+    el('path', { class: 'fill', d: 'M4 36 L4 22 Q4 16 10 16 L24 16 L34 4 L66 4 L78 16 L96 16 Q102 16 102 22 L102 36 Z' }, inner);
+    el('path', { class: 'glass', d: 'M36 7 H48 V16 H30 Z M52 7 H64 L73 16 H52 Z' }, inner);
+    const wheels = [24, 82].map((wx) => { const w = el('g', { transform: `translate(${wx} 38)` }, inner); el('circle', { r: 8, class: 'fill' }, w); el('path', { class: 'spoke', d: 'M-5 0 H5 M0 -5 V5' }, w); return w; });
+    const dots = (opts.dots || []).map(([dx, dy]) => el('circle', { class: 'pulse' + (opts.teal ? ' teal' : ''), cx: dx, cy: dy, r: opts.r || 3.2 }, inner));
+    const pings = opts.pings ? (opts.dots || []).map(([dx, dy]) => el('circle', { class: 'ping', cx: dx, cy: dy, r: 3 }, inner)) : [];
+    return { g, inner, wheels, dots, pings };
+  }
+  // Trafic : les voitures sortent de l'usine et grandissent en approchant, puis disparaissent derrière la voiture capteurs
+  const placeTraffic = (c, f) => {
+    const x = 290 + f * 830, s = 0.42 + f * 0.66, y = 266 - f * 18;
+    c.g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(3)})`);
+    c.g.style.opacity = f < 0.08 ? (f / 0.08).toFixed(2) : (f > 0.9 ? ((1 - f) / 0.1).toFixed(2) : '1');
+  };
+  const lineCars = [0, 1, 2, 3, 4].map((i) => { const c = svgCar(document.getElementById('line'), 290, 262, 0.42, { dots: [[52, 10]], teal: true, r: 2.4 }); c.f0 = i / 5; placeTraffic(c, c.f0); return c; });
+  const fleetCars = [[620, 420, 1.15], [790, 440, 1.2], [960, 420, 1.15], [1130, 445, 1.2]].map(([x, y, s]) => svgCar(document.getElementById('fleetGroup'), x, y, s, { dots: [[48, 12], [18, 24], [88, 24]], teal: true, r: 2.6 }));
+  const hero = svgCar(document.getElementById('hero'), 1180, 230, 2.6, { dots: [[48, 12], [18, 24], [88, 24], [54, 30]], pings: true });
+  const uplink = document.getElementById('uplink');
+  const packets = [0, 1, 2].map(() => el('circle', { class: 'packet', r: 5, opacity: 0 }, document.getElementById('packets')));
+  let fleetLoops = false;
+  function startFleetLoops() {
+    if (fleetLoops || reduce) return; fleetLoops = true;
+    // capteurs : les points clignotent, ceux de la voiture capteurs émettent des ondes
+    G.to('#fleet .pulse', { opacity: 0.2, duration: 0.8, ease: E_IN, yoyo: true, repeat: -1, stagger: { each: 0.11, from: 'random' } });
+    G.fromTo(hero.pings, { attr: { r: 3 }, opacity: 0.9 }, { attr: { r: 15 }, opacity: 0, duration: 1.8, ease: 'sine.out', repeat: -1, stagger: 0.45 });
+    // paquets de données qui montent vers le nuage
+    const L = uplink.getTotalLength();
+    packets.forEach((c, i) => { const o = { t: 0 }; G.to(o, { t: 1, duration: 2.4, ease: E_IN, repeat: -1, delay: i * 0.8, onUpdate: () => { const p = uplink.getPointAtLength(o.t * L); c.setAttribute('cx', p.x); c.setAttribute('cy', p.y); c.setAttribute('opacity', (o.t < 0.12 ? o.t / 0.12 : o.t > 0.85 ? (1 - o.t) / 0.15 : 1).toFixed(2)); } }); });
+    // trafic en boucle, roues qui tournent
+    lineCars.forEach((c) => { const o = { f: c.f0 }; G.to(o, { f: '+=1', duration: 13, ease: 'none', repeat: -1, onUpdate: () => placeTraffic(c, o.f % 1) }); G.to(c.wheels, { rotation: 360, duration: 0.8, ease: 'none', repeat: -1, transformOrigin: '50% 50%' }); });
+    // la flotte respire, la voiture capteurs aussi
+    fleetCars.forEach((c, i) => G.to(c.inner, { y: 3, duration: 1.3 + i * 0.17, ease: E_IN, yoyo: true, repeat: -1 }));
+    G.to(hero.inner, { y: 1.2, duration: 1.1, ease: E_IN, yoyo: true, repeat: -1 });
+    G.to('#climate path', { x: 14, duration: 3.2, ease: E_IN, yoyo: true, repeat: -1, stagger: 0.8 });
+  }
+
+  /* ---------- Station 4 : courbes ---------- */
+  const chart = document.getElementById('chart');
+  const C = { W: 1000, H: 560, m: { l: 70, r: 30, t: 30, b: 60 } };
+  const cx = (yr) => C.m.l + (yr / 25) * (C.W - C.m.l - C.m.r);
+  const cy = (soh) => C.m.t + (C.H - C.m.t - C.m.b) * (1 - (soh - 40) / 60);
+  const pathFrom = (data, y0) => data.map((v, i) => (i ? 'L' : 'M') + cx(y0 + i).toFixed(1) + ',' + cy(v).toFixed(1)).join(' ');
+  let zoneVie, zoneSeconde, ref50, lbl50, curveG, curveO, curveT, dot;
+  (function buildChart() {
+    const grid = el('g', { class: 'grid' }, chart), axis = el('g', { class: 'axis' }, chart);
+    [50, 60, 70, 80, 90, 100].forEach((v) => {
+      el('line', { x1: C.m.l, x2: C.W - C.m.r, y1: cy(v), y2: cy(v) }, grid);
+      const t = el('text', { x: C.m.l - 14, y: cy(v) + 6, 'text-anchor': 'end', class: 'tick' }, chart); t.textContent = v + '%';
+    });
+    [0, 5, 10, 15, 20, 25].forEach((v) => { const t = el('text', { x: cx(v), y: C.H - C.m.b + 30, 'text-anchor': 'middle', class: 'tick' }, chart); t.textContent = v; });
+    el('line', { id: 'axX', x1: C.m.l, x2: C.W - C.m.r, y1: cy(40), y2: cy(40) }, axis);
+    el('line', { id: 'axY', x1: C.m.l, x2: C.m.l, y1: cy(40), y2: cy(100) }, axis);
+    const xl = el('text', { x: C.W - C.m.r, y: C.H - 6, 'text-anchor': 'end', class: 'tick' }, chart); xl.textContent = 'years of use';
+    const yl = el('text', { x: C.m.l, y: 16, class: 'tick' }, chart); yl.textContent = 'state of health (SOH), % of initial capacity';
+    zoneVie = el('rect', { class: 'zone', x: C.m.l, y: cy(100), width: C.W - C.m.l - C.m.r, height: cy(80) - cy(100), fill: 'rgba(255,255,255,.07)' }, chart);
+    const zv = el('text', { x: cx(15), y: cy(100) + 30, class: 'lbl', fill: '#B9C7C7', opacity: 0 }, chart); zv.textContent = 'Life on the vehicle'; zoneVie.lbl = zv;
+    zoneSeconde = el('rect', { class: 'zone', x: C.m.l, y: cy(80), width: C.W - C.m.l - C.m.r, height: cy(50) - cy(80), fill: 'rgba(43,184,187,.18)' }, chart);
+    const zs = el('text', { x: C.m.l + 16, y: cy(80) + 34, class: 'lbl', fill: '#2BB8BB', opacity: 0 }, chart); zs.textContent = 'Second life, stationary storage'; zoneSeconde.lbl = zs;
+    el('line', { id: 'ref80', class: 'ref', x1: C.m.l, x2: C.W - C.m.r, y1: cy(80), y2: cy(80), stroke: '#FF6B6B' }, chart);
+    const r80 = el('text', { id: 'lbl80', x: C.W - C.m.r, y: cy(80) - 10, 'text-anchor': 'end', class: 'lbl', fill: '#FF6B6B' }, chart); r80.textContent = 'End of life on the vehicle';
+    ref50 = el('line', { class: 'ref', x1: C.m.l, x2: C.W - C.m.r, y1: cy(50), y2: cy(50), stroke: '#B9C7C7', opacity: 0 }, chart);
+    lbl50 = el('text', { x: C.W - C.m.r, y: cy(50) - 10, 'text-anchor': 'end', class: 'lbl', fill: '#B9C7C7', opacity: 0 }, chart); lbl50.textContent = 'End of second life';
+    curveG = el('path', { class: 'curve', d: pathFrom(COURBE_ACTUELLE, 0), stroke: '#B9C7C7', pathLength: 1 }, chart);
+    curveO = el('path', { class: 'curve', d: pathFrom(COURBE_PREVENTION, 0), stroke: '#F08C4F', pathLength: 1 }, chart);
+    curveT = el('path', { class: 'curve', d: pathFrom(COURBE_SECONDE_VIE, 13), stroke: '#2BB8BB', pathLength: 1 }, chart);
+    dot = el('circle', { cx: cx(11), cy: cy(80), r: 9, fill: '#B9C7C7', stroke: '#1F3A3A', 'stroke-width': 3, opacity: 0 }, chart);
+    const v = el('g', { id: 'carHome', opacity: 0, transform: `translate(${cx(1.5)} ${cy(56)})` }, chart);
+    const house = el('g', { transform: 'translate(300 -74)', fill: 'none', stroke: '#2BB8BB', 'stroke-width': 3, 'stroke-linejoin': 'round' }, v);
+    el('path', { d: 'M0 40 L40 6 L80 40 V86 H0 Z' }, house);
+    el('rect', { x: 50, y: 50, width: 18, height: 26, rx: 2, fill: '#2BB8BB', stroke: 'none' }, house);
+    const car = el('g', { id: 'carMove', fill: 'none', stroke: '#F4F4F2', 'stroke-width': 3, 'stroke-linejoin': 'round' }, v);
+    el('path', { d: 'M4 -14 V-26 Q4 -32 10 -32 H24 L34 -44 H66 L78 -32 H96 Q102 -32 102 -26 V-14 Z', fill: '#2D4A4B' }, car);
+    el('circle', { cx: 24, cy: -12, r: 8, fill: '#2D4A4B' }, car); el('circle', { cx: 82, cy: -12, r: 8, fill: '#2D4A4B' }, car);
+    el('rect', { x: 22, y: -22, width: 62, height: 7, rx: 2, fill: '#2BB8BB', stroke: 'none' }, car);
+  })();
+
+  /* ---------- Station 5 : tableau ---------- */
+  (function buildTable() {
+    const tb = document.querySelector('#scoreTable tbody');
+    SCORES.forEach((g) => {
+      g.rows.forEach((r, i) => {
+        const tr = document.createElement('tr'); tr.setAttribute('data-enter', '');
+        const head = i === 0 ? `<td class="g" rowspan="${g.rows.length}" style="color:${g.tone}">${g.group}</td>` : '';
+        const score = r.text !== undefined
+          ? `<td class="n m dim">${r.text}</td>`
+          : `<td class="n m num" data-v="${r.value}" data-dec="${r.dec}" data-pre="${r.pre || ''}" data-suf="${r.suf || ''}">${(r.pre || '') + r.value.toFixed(r.dec) + (r.suf || '')}</td>`;
+        tr.innerHTML = `${head}<td>${r.label}<small>${r.unit}</small></td>${score}`;
+        tb.appendChild(tr);
+      });
+    });
+  })();
+
+  /* ---------- Station 8 : vidéo en boucle, agrandissable ---------- */
+  (function buildDemo() {
+    const video = document.getElementById('demoVideo'), slot = document.getElementById('videoSlot'), btn = document.getElementById('enlargeBtn');
+    video.addEventListener('loadedmetadata', () => slot.classList.add('has'));
+    video.addEventListener('error', () => slot.classList.remove('has'));
+    if (video.readyState >= 1) slot.classList.add('has'); // métadonnées déjà chargées avant l'écouteur
+    const panel = panels.find((p) => p.el.id === 'p8a');
+    const SMALL = { w: 800, y: -30 }, BIG = { w: 1020, y: -30 };
+    let big = false;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      big = !big;
+      slot.classList.toggle('big', big);
+      btn.textContent = big ? 'Reduce' : 'Enlarge';
+      btn.setAttribute('aria-pressed', String(big));
+      const t = big ? BIG : SMALL;
+      G.to(panel.el, { width: t.w, duration: 0.9, ease: E_OUT });
+      G.to(panel.obj.position, { y: t.y, duration: 0.9, ease: E_OUT });
+    });
+  })();
+
+  /* ---------- Compteurs ---------- */
+  function counter(node, dur) {
+    const [a, b] = node.dataset.range.split(',').map(Number), tpl = node.dataset.tpl || '{a} to {b}';
+    const o = { p: 0 };
+    const render = () => { node.textContent = tpl.replace('{a}', fmtInt.format(Math.round(a * o.p))).replace('{b}', fmtInt.format(Math.round(b * o.p))); };
+    return G.fromTo(o, { p: 0 }, { p: 1, duration: dur, ease: 'power3.out', onUpdate: render, onComplete: render });
+  }
+
+  /* ---------- Stations : enter / step / final ---------- */
+  // Les timelines d'entrée sont construites au démarrage, en pause : leur état initial s'applique tout de suite, rien ne clignote à l'arrivée.
+  const F = (tl, targets, from, to, pos) => tl.fromTo(targets, from, Object.assign({ immediateRender: true }, to), pos);
+  // Tracé progressif d'un contour SVG (path, line, polyline, rect, circle…)
+  const drawable = (sel) => { const list = Array.from(document.querySelectorAll(sel)); list.forEach((e) => { e.setAttribute('pathLength', 1); e.style.strokeDasharray = '1'; e.style.strokeDashoffset = '1'; }); return list; };
+  const draw = (tl, sel, dur, pos, stagger = 0) => { const list = drawable(sel); if (list.length) tl.to(list, { strokeDashoffset: 0, duration: dur * D, ease: E_IN, stagger: stagger * D }, pos); return list; };
+  const entersOf = (i) => panels.filter((p) => p.s === i).flatMap((p) => Array.from(p.el.querySelectorAll('[data-enter]')));
+  const genericEnter = (i, tl, pos = 0) => {
+    const items = entersOf(i);
+    if (items.length) F(tl, items, { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 1.0 * D, stagger: 0.16 * D, ease: E_OUT }, pos);
+  };
+  // Compteur décimal (tableau des scores)
+  function countTo(node, value, dur, dec) {
+    const o = { v: 0 };
+    const pre = node.dataset.pre || '', suf = node.dataset.suf || '';
+    const render = () => { node.textContent = pre + fmtDec(o.v.toFixed(dec)) + suf; };
+    return G.fromTo(o, { v: 0 }, { v: value, duration: dur, ease: E_OUT, onUpdate: render, onComplete: render, immediateRender: true, onStart: render });
+  }
+  const SECTIONS = STATIONS.map((s, i) => ({
+    steps: 0, enterTl: null, stepTls: [],
+    enter() { const tl = G.timeline({ paused: true }); genericEnter(i, tl); return tl; },
+    final() { this.stepTls.forEach((t) => t.progress(1)); },
+  }));
+
+  // 1. Ouverture : le monogramme se trace, le nom arrive lettre par lettre, le filet s'étire, la signature mot à mot
+  (function splitText() {
+    const w = document.getElementById('wordmark'); w.innerHTML = w.textContent.split('').map((c) => `<span class="l">${c}</span>`).join('');
+    const t = document.getElementById('tagline'); t.innerHTML = t.textContent.split(' ').map((c) => `<span class="w">${c}</span>`).join(' ');
+  })();
+  SECTIONS[0].enter = function () {
+    const tl = G.timeline({ paused: true });
+    draw(tl, '#markV', 1.3, 0);
+    draw(tl, '#markA', 1.3, 0.5 * D);
+    draw(tl, '#markBar', 0.6, 1.5 * D);
+    F(tl, '#wordmark .l', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.9 * D, stagger: 0.07 * D, ease: E_OUT }, 1.0 * D);
+    F(tl, '#brandCat', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.9 * D, ease: E_OUT }, 1.9 * D);
+    F(tl, '#rule', { scaleX: 0 }, { scaleX: 1, duration: 1.3 * D, ease: E_IN }, 2.1 * D);
+    F(tl, '#tagline .w', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.9 * D, stagger: 0.12 * D, ease: E_OUT }, 2.5 * D);
+    F(tl, '#taglineFr, #p1b span', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.9 * D, stagger: 0.16 * D, ease: E_OUT }, 3.3 * D);
+    F(tl, module1.scale, { x: 0.001, y: 0.001, z: 0.001 }, { x: 0.55, y: 0.55, z: 0.55, duration: 1.6 * D, ease: 'back.out(1.2)' }, 0.3 * D);
+    return tl;
+  };
+  // 2. Contexte : les barres montent l'une après l'autre, leurs valeurs comptent, puis le chiffre clé
+  SECTIONS[1].enter = function () {
+    const tl = G.timeline({ paused: true });
+    F(tl, '#p2h h2', { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 1.0 * D, ease: E_OUT }, 0);
+    F(tl, '#p2a .lab.cap', { opacity: 0 }, { opacity: 1, duration: 0.8 * D }, 0.3 * D);
+    const vals = Array.from(document.querySelectorAll('#p2a .lab.val')), yrs = Array.from(document.querySelectorAll('#p2a .lab.yr'));
+    bars3d.forEach((m, i) => {
+      const at = (0.4 + i * 0.18) * D;
+      F(tl, m.scale, { y: 0.001 }, { y: m.userData.h, duration: 1.3 * D, ease: E_IN }, at);
+      F(tl, yrs[i], { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.6 * D, ease: E_OUT }, at);
+      F(tl, vals[i], { opacity: 0 }, { opacity: 1, duration: 0.5 * D }, at + 0.7 * D);
+      const o = { v: 0 }, v = VENTES_VE[i][1];
+      tl.fromTo(o, { v: 0 }, { v, duration: 1.3 * D, ease: E_IN, onUpdate: () => { vals[i].textContent = fmtDec((Math.round(o.v * 10) / 10).toFixed(v % 1 ? 1 : 0)); } }, at);
+    });
+    F(tl, '#p2b [data-enter], #p2s [data-enter]', { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 1.0 * D, stagger: 0.18 * D, ease: E_OUT }, 1.9 * D);
+    tl.add(counter(document.querySelector('#p2b [data-range]'), 1.4 * D), 1.9 * D);
+    return tl;
+  };
+  // 3. Données : l'usine se dessine, les voitures en sortent, les étiquettes se tracent, puis tout vit en boucle
+  SECTIONS[DATA_S].enter = function () {
+    const tl = G.timeline({ paused: true });
+    F(tl, '#p4h h2', { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 1.0 * D, ease: E_OUT }, 0);
+    draw(tl, '#factory path, #factory rect', 1.2, 0.2 * D, 0.1);
+    draw(tl, '#road', 1.6, 0.5 * D);
+    F(tl, '#road2', { opacity: 0 }, { opacity: 1, duration: 0.8 * D }, 1.2 * D);
+    F(tl, lineCars.map((c) => c.inner), { opacity: 0, x: -140 }, { opacity: 1, x: 0, duration: 1.1 * D, stagger: 0.14 * D, ease: E_OUT }, 0.9 * D);
+    F(tl, fleetCars.map((c) => c.inner), { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 1.0 * D, stagger: 0.14 * D, ease: E_OUT }, 1.4 * D);
+    F(tl, hero.inner, { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 1.2 * D, ease: E_OUT, transformOrigin: '50% 50%' }, 1.8 * D);
+    draw(tl, '#climate path, #climate rect, #climate circle', 1.4, 1.6 * D, 0.15);
+    F(tl, '#mercury', { attr: { y1: 165 } }, { attr: { y1: 92 }, duration: 1.4 * D, ease: E_IN }, 2.6 * D);
+    const tags = Array.from(document.querySelectorAll('#fleet .tag-g'));
+    tags.forEach((t, i) => {
+      const at = (2.2 + i * 0.35) * D;
+      draw(tl, `#${t.id} .tag-line`, 0.8, at);
+      F(tl, t.querySelector('text'), { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.8 * D, ease: E_OUT }, at + 0.4 * D);
+    });
+    F(tl, '#p4f .final-line', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 1.0 * D, ease: E_OUT }, 3.6 * D);
+    cars3d.forEach((m, i) => F(tl, m.position, { x: m.position.x - 1100 }, { x: m.position.x, duration: 2.2 * D, ease: E_IN }, (0.2 + (i % 6) * 0.12) * D));
+    tl.call(startFleetLoops, null, 3.2 * D);
+    return tl;
+  };
+  // 4. Deux défis : repère et courbe actuelle se dessinent à l'arrivée, puis deux temps au clic ou à la molette
+  SECTIONS[CHART_S].steps = 2;
+  SECTIONS[CHART_S].enter = function () {
+    const tl = G.timeline({ paused: true });
+    F(tl, '#p3h h2', { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 1.0 * D, ease: E_OUT }, 0);
+    draw(tl, '#axX, #axY', 1.2, 0.2 * D);
+    F(tl, '#chart .grid line', { opacity: 0 }, { opacity: 1, duration: 0.6 * D, stagger: 0.08 * D }, 0.6 * D);
+    F(tl, '#chart .tick', { opacity: 0 }, { opacity: 1, duration: 0.6 * D, stagger: 0.05 * D }, 0.8 * D);
+    draw(tl, '#ref80', 1.4, 1.2 * D);
+    F(tl, '#lbl80, #p3a .illu-note', { opacity: 0 }, { opacity: 1, duration: 0.7 * D }, 2.0 * D);
+    // la courbe d'aujourd'hui se trace dans la foulée, point par point
+    tl.to(curveG, { strokeDashoffset: 0, duration: 2.4 * D, ease: E_IN }, 2.2 * D)
+      .to(zoneVie, { opacity: 1, duration: 1.0 * D, ease: 'sine.out' }, 2.6 * D)
+      .to(zoneVie.lbl, { opacity: 1, duration: 0.7 * D }, 3.2 * D)
+      .to(dot, { opacity: 1, duration: 0.4 * D }, 4.4 * D)
+      .to(dot, { attr: { r: 13 }, duration: 0.7 * D, ease: E_IN, yoyo: true, repeat: 3 }, 4.7 * D);
+    return tl;
+  };
+  (function buildSteps() {
+    const s = SECTIONS[CHART_S];
+    const t2 = G.timeline({ paused: true });
+    t2.to(curveO, { strokeDashoffset: 0, duration: 2.2 * D, ease: E_IN }, 0)
+      .to(dot, { attr: { cx: cx(13), fill: '#F08C4F' }, duration: 1.8 * D, ease: E_IN }, 0.3 * D)
+      .fromTo('#msg2', { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.9 * D, ease: E_OUT }, 1.0 * D);
+    const t3 = G.timeline({ paused: true });
+    t3.to([ref50, lbl50], { opacity: 1, duration: 0.7 * D }, 0)
+      .to(curveT, { strokeDashoffset: 0, duration: 2.2 * D, ease: E_IN }, 0)
+      .to(zoneSeconde, { opacity: 1, duration: 1.0 * D, ease: 'sine.out' }, 0.3 * D)
+      .to(zoneSeconde.lbl, { opacity: 1, duration: 0.7 * D }, 0.8 * D)
+      .fromTo('#msg3', { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.9 * D, ease: E_OUT }, 1.0 * D)
+      .to('#carHome', { opacity: 1, duration: 0.5 * D }, 1.0 * D)
+      .fromTo('#carMove', { x: 0 }, { x: 250, duration: 1.6 * D, ease: E_IN }, 1.2 * D);
+    s.stepTls = [t2, t3];
+  })();
+  // 5. Modèle : entrées et fils se tracent, le cerveau se dessine, les sorties s'allument, puis le tableau compte
+  SECTIONS[4].enter = function () {
+    const tl = G.timeline({ paused: true });
+    F(tl, '#p5h h2', { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 1.0 * D, ease: E_OUT }, 0);
+    draw(tl, '#inputs path, #inputs rect, #inputs circle', 1.0, 0.2 * D, 0.06);
+    draw(tl, '#wires path', 1.6, 0.8 * D, 0.1);
+    draw(tl, '#brain path', 1.6, 1.4 * D, 0.2);
+    F(tl, '#outputs text', { opacity: 0, x: 14 }, { opacity: 1, x: 0, duration: 0.8 * D, stagger: 0.12 * D, ease: E_OUT }, 2.4 * D);
+    // étincelles qui parcourent les fils, en boucle
+    const sparks = document.getElementById('sparks'); sparks.innerHTML = '';
+    const loop = G.timeline({ paused: true, repeat: -1, repeatDelay: 1.4 });
+    ['w1', 'w2', 'w3', 'w4', 'w5', 'w6'].forEach((id, i) => {
+      const path = document.getElementById(id);
+      const c = el('circle', { r: 6, fill: i < 4 ? '#F4F4F2' : (i === 4 ? '#F08C4F' : '#2BB8BB'), opacity: 0 }, sparks);
+      const L = path.getTotalLength() || 600, o = { t: 0 };
+      const at = (i < 4 ? i * 0.15 : 1.3 + (i - 4) * 0.15);
+      loop.to(c, { opacity: 1, duration: 0.15 }, at);
+      loop.to(o, { t: 1, duration: 1.3, ease: E_IN, onUpdate: () => { const p = path.getPointAtLength(o.t * L); c.setAttribute('cx', p.x); c.setAttribute('cy', p.y); } }, '<');
+      loop.to(c, { opacity: 0, duration: 0.3 }, '>-0.2');
+    });
+    tl.call(() => { if (!reduce && loop.paused()) loop.play(); }, null, 2.6 * D);
+    F(tl, '#scoreTable thead th', { opacity: 0 }, { opacity: 1, duration: 0.7 * D, stagger: 0.1 * D }, 2.2 * D);
+    F(tl, '#scoreTable tbody tr', { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.9 * D, stagger: 0.15 * D, ease: E_OUT }, 2.6 * D);
+    Array.from(document.querySelectorAll('#scoreTable td.m[data-v]')).forEach((td, i) => tl.add(countTo(td, +td.dataset.v, 1.4 * D, +td.dataset.dec), (2.8 + i * 0.15) * D));
+    F(tl, '#p5b .note', { opacity: 0 }, { opacity: 1, duration: 0.8 * D }, 3.6 * D);
+    return tl;
+  };
+  // 6 et 7 : les cartes glissent chacune de son côté, puis leurs lignes, et les compteurs
+  [5, 6].forEach((i) => {
+    SECTIONS[i].enter = function () {
+      const tl = G.timeline({ paused: true });
+      const ps = panels.filter((p) => p.s === i);
+      const head = ps[0].el.querySelectorAll('[data-enter]'), src = ps[3].el.querySelectorAll('[data-enter]');
+      F(tl, head, { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 1.0 * D, stagger: 0.16 * D, ease: E_OUT }, 0);
+      [ps[1], ps[2]].forEach((p, k) => {
+        const card = p.el.querySelector('.card'), at = (0.6 + k * 0.35) * D;
+        F(tl, card, { opacity: 0, x: k ? 80 : -80 }, { opacity: 1, x: 0, duration: 1.2 * D, ease: E_OUT }, at);
+        F(tl, card.querySelectorAll('h3, .big, li'), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.8 * D, stagger: 0.14 * D, ease: E_OUT }, at + 0.4 * D);
+        const press = card.querySelector('.press'); if (press) F(tl, press, { opacity: 0, y: -40, rotation: -20 }, { opacity: 1, y: 0, rotation: -6, duration: 1.0 * D, ease: 'back.out(1.4)' }, at + 0.6 * D);
+        card.querySelectorAll('[data-range]').forEach((n) => tl.add(counter(n, 1.6 * D), at + 0.5 * D));
+      });
+      F(tl, src, { opacity: 0 }, { opacity: 1, duration: 0.8 * D }, 2.2 * D);
+      return tl;
+    };
+  });
+  // 8. Démo : l'écran s'ouvre, le module se déploie
+  SECTIONS[7].enter = function () {
+    const tl = G.timeline({ paused: true });
+    F(tl, '#p8h h2', { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 1.0 * D, ease: E_OUT }, 0);
+    F(tl, '#videoSlot', { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 1.2 * D, ease: E_OUT }, 0.4 * D);
+    F(tl, '#p8f .demo-line', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 1.0 * D, ease: E_OUT }, 1.6 * D);
+    F(tl, module8.scale, { x: 0.001, y: 0.001, z: 0.001 }, { x: 0.8, y: 0.8, z: 0.8, duration: 1.6 * D, ease: 'back.out(1.2)' }, 0.3 * D);
+    return tl;
+  };
+
+  /* ---------- Navigation ---------- */
+  const dots = document.getElementById('dots');
+  const hint = document.getElementById('hint');
+  STATIONS.forEach((s, i) => {
+    const b = document.createElement('button'); b.setAttribute('aria-label', 'Station ' + (i + 1));
+    b.style.setProperty('--dot', s.accent);
+    b.addEventListener('click', () => goTo(i)); dots.appendChild(b);
+  });
+  const visited = new Set(); const played = STATIONS.map(() => 0);
+  let cur = -1, moving = false;
+  function markDots() { Array.from(dots.children).forEach((b, i) => b.classList.toggle('on', i === cur)); }
+  function arrive(i) {
+    cur = i; markDots();
+    history.replaceState(null, '', '?s=' + (i + 1));
+    hint.classList.toggle('on', i === 0);
+    const s = SECTIONS[i];
+    if (visited.has(i)) { if (s.enterTl) s.enterTl.progress(1); s.final(); played[i] = s.steps; return; }
+    visited.add(i); s.enterTl.play();
+  }
+  function goTo(i) {
+    if (i < 0 || i >= STATIONS.length || moving || i === cur) return;
+    moving = true;
+    carsG.visible = i === DATA_S || cur === DATA_S;
+    fly(i, () => arrive(i), () => { moving = false; carsG.visible = cur === DATA_S; });
+  }
+  function next() {
+    if (moving) return;
+    const s = SECTIONS[cur];
+    if (played[cur] < s.steps) { s.stepTls[played[cur]].timeScale(1).play(); played[cur]++; return; }
+    goTo(cur + 1);
+  }
+  function prev() {
+    if (moving) return;
+    const s = SECTIONS[cur];
+    if (played[cur] > 0) { played[cur]--; s.stepTls[played[cur]].timeScale(1.6).reverse(); return; }
+    goTo(cur - 1);
+  }
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    const k = e.key;
+    if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(k)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); prev(); }
+    else if (k === 'Home') { e.preventDefault(); goTo(0); }
+    else if (k === 'End') { e.preventDefault(); goTo(STATIONS.length - 1); }
+  });
+  // Molette : un geste = un temps ou une station, comme les flèches
+  let acc = 0, lock = false;
+  window.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (lock) return;
+    acc += e.deltaY;
+    if (Math.abs(acc) < 40) return;
+    const dir = acc > 0 ? 1 : -1; acc = 0; lock = true;
+    const s = SECTIONS[cur], isStep = dir > 0 ? played[cur] < s.steps : played[cur] > 0;
+    setTimeout(() => { lock = false; acc = 0; }, isStep ? 800 : 1100);
+    if (dir > 0) next(); else prev();
+  }, { passive: false });
+  // Parallaxe à la souris
+  window.addEventListener('mousemove', (e) => { tgt.x = (e.clientX / innerWidth - 0.5) * 2; tgt.y = (e.clientY / innerHeight - 0.5) * 2; });
+  window.addEventListener('mouseleave', () => { tgt.x = 0; tgt.y = 0; });
+
+  /* ---------- Redimensionnement ---------- */
+  window.addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight); cssR.setSize(innerWidth, innerHeight);
+    if (composer) composer.setSize(innerWidth, innerHeight);
+    computeD();
+    if (!flight && cur >= 0) { const p = poseOf(cur); cam.pos.copy(p.pos); cam.quat.copy(p.quat); }
+  });
+
+  /* ---------- Boucle ---------- */
+  const fwd = new THREE.Vector3(), wp = new THREE.Vector3(), off = new THREE.Vector3(), qPar = new THREE.Quaternion(), ePar = new THREE.Euler();
+  const clock = new THREE.Clock();
+  const carFloor = FLOOR - STATIONS[DATA_S].p[1];
+  function render() { if (composer) composer.render(); else renderer.render(scene, camera); cssR.render(scene, camera); }
+  function frame() {
+    requestAnimationFrame(frame);
+    const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+    // caméra = pose + parallaxe + roulis de vol
+    const k = flight ? 0.03 : 0.06;
+    par.x += (tgt.x - par.x) * k; par.y += (tgt.y - par.y) * k;
+    off.set(par.x * 50, -par.y * 32, 0).applyQuaternion(cam.quat);
+    camera.position.copy(cam.pos).add(off);
+    ePar.set(-par.y * 0.012, -par.x * 0.016, cam.roll);
+    camera.quaternion.copy(cam.quat).multiply(qPar.setFromEuler(ePar));
+    // panneaux : visibles devant la caméra, estompés avec la distance
+    camera.getWorldDirection(fwd);
+    for (const p of panels) {
+      p.obj.getWorldPosition(wp);
+      const dz = wp.sub(camera.position).dot(fwd);
+      if (dz < 120) { p.obj.visible = false; continue; }
+      p.obj.visible = true;
+      const o = Math.min(1, Math.max(0, (2.25 * d - dz) / (0.85 * d)));
+      p.el.style.opacity = (o * o).toFixed(3);
+    }
+    // vie du monde
+    module1.rotation.y = 0.4 + t * 0.25; module8.rotation.y = -0.3 + t * 0.2;
+    matCap.emissiveIntensity = 0.8 + 0.3 * Math.sin(t * 1.4);
+    { const P = electrons.pos; for (let i = 0; i < electrons.n; i++) { let z = P[i * 3 + 2] - electrons.spd[i] * dt; if (z < ZMIN) z = ZMAX; P[i * 3 + 2] = z; } electrons.pts.geometry.attributes.position.needsUpdate = true; }
+    gates.forEach((g, i) => { g.rotation.z = t * (i % 2 ? -0.05 : 0.08); });
+    for (const p of panels) { if (p.y0 === undefined) p.y0 = p.obj.position.y; p.obj.position.y = p.y0 + Math.sin(t * 0.7 + p.s * 1.3 + p.obj.position.x * 0.002) * 5; }
+    if (carsG.visible && !reduce) {
+      for (const c of cars3d) {
+        c.position.x += c.userData.v * dt; if (c.position.x > 1600) { c.position.x = -1600; }
+        c.position.y = carFloor + Math.sin(t * 1.1 + c.userData.ph) * 3;
+        c.userData.sensor.scale.setScalar(0.5 + 0.6 * Math.max(0, Math.sin(t * 3.2 + c.userData.ph)));
+      }
+    }
+    render();
+  }
+
+  window.__nav = { goTo, state: () => ({ cur, moving, played: played.slice(), steps: SECTIONS[cur].stepTls.map((t) => +t.progress().toFixed(2)) }), finish() { const s = SECTIONS[cur]; if (s.enterTl) s.enterTl.progress(1); s.final(); played[cur] = s.steps; } };
+
+  /* ---------- Départ ---------- */
+  const start = Math.min(STATIONS.length, Math.max(1, parseInt(new URLSearchParams(location.search).get('s') || '1', 10))) - 1;
+  { const p = poseOf(start); cam.pos.copy(p.pos); cam.quat.copy(p.quat); carsG.visible = start === DATA_S; }
+  // Un premier rendu pour poser les transformations CSS, puis l'entrée
+  render();
+  document.getElementById('pool').remove(); // les panneaux ont été déplacés dans la scène par le premier rendu
+  SECTIONS.forEach((s) => { s.enterTl = s.enter(); });
+  frame();
+  arrive(start);
+})();
+</script>
+</body>
+</html>

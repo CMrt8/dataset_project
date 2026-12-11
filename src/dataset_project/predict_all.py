@@ -29,6 +29,15 @@ MODEL_FILES = {
     "failure_risk": "failure_risk_model.joblib",   # Fabian, train_failure_risk.py
 }
 
+# Modèles à plusieurs fichiers, hors des quatre prédictions de /predict (statut dans /health).
+EXTRA_FILES = {
+    "replacement": [                                # Raphaël, predict_replacement.py
+        "replacement_models_v3.joblib",
+        "replacement_margins_v3.joblib",
+        "replacement_config_v3.joblib",
+    ],
+}
+
 DEGRADATION_LABELS = {0: "Normal", 1: "Accelerated", 2: "Critical"}
 FAILURE_RISK_LABELS = {0: "Low", 1: "Medium", 2: "High"}
 
@@ -36,6 +45,11 @@ FAILURE_RISK_LABELS = {0: "Low", 1: "Medium", 2: "High"}
 def _row_for(model, profile: dict) -> pd.DataFrame:
     """Une ligne avec exactement les colonnes vues par le modèle à l'entraînement."""
     return pd.DataFrame([profile]).reindex(columns=model.feature_names_in_)
+
+
+def predict_soh(profile: dict) -> float:
+    """SOH prédit, en %, arrondi au dixième (aussi le point de départ de la date de remplacement)."""
+    return _predict_soh(profile)
 
 
 def _predict_soh(profile: dict) -> float:
@@ -92,9 +106,10 @@ def predict_all(profile: dict) -> dict:
 def models_status() -> dict:
     """Disponibilité de chaque modèle (pour /health)."""
     status = {}
-    for name, filename in MODEL_FILES.items():
+    for name, filenames in {**{k: [v] for k, v in MODEL_FILES.items()}, **EXTRA_FILES}.items():
         try:
-            load_model(filename)
+            for filename in filenames:
+                load_model(filename)
             status[name] = True
         except Exception:
             status[name] = False

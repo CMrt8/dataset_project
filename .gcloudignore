@@ -8,3 +8,6 @@
 .DS_Store
 frontend/
 streamlit_app/
+# Export ARGUS : hors git (dépôt public, URL des vendeurs), mais nécessaire à l'image de l'API.
+!api/data/
+!api/data/argus_prices.json
